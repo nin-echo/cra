@@ -1,3 +1,4 @@
 #171   Packages/CraCore/Tests/CraCoreTests/ArcThemeImportTests.swift::appearanceBasedWithOneHalfKeepsIt  8c8e340cb468
 #171   Packages/CraCore/Tests/CraCoreTests/ArcThemeImportTests.swift::autoThemeWithOneHalfKeepsItsLook  6162547ce294
-#171   Packages/CraCore/Tests/CraCoreTests/ArcThemeImportTests.swift::singleWithoutAppearanceKeepsItsSide  90d071ca989c
+#171   Packages/CraCore/Tests/CraCoreTests/ArcThemeImportTests.swift::singleWithoutAppearanceKeepsItsSide  368d52e8d162
+#171   Packages/CraCore/Tests/CraCoreTests/ArcThemeImportTests.swift::vibrantLightGradientKeepsItsColoursAndText  bddb961975ec

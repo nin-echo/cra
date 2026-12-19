@@ -6618,3 +6618,26 @@ Space 1 ⌘O"). The page reported what it saw to the server that served it.
 - Cra (#1739): a Little Window's or Peek's page gets the same as a tab's (`PageStyle`): the boost, the lists' element
   hiding, the cookie banner rules, Dark websites' kept-light sheet and the theme data of the space "Open in" names (a
   Peek's: its tab's space). "Open in" hands the page's PageStyle to the tab, so the boost's script doesn't run twice.
+
+## See-through light gradients and one colour on macOS 27 (Arc 1.178.2, macOS 27.4 Dark, 19 Dec 2026)
+
+- [O] Measured as the other materials were: a 1280 pt window, active, a plain black then a plain white window right
+  behind it, the median of patches of the sidebar read off screen captures. Arc's View ▸ Appearance was on its default
+  and macOS on Dark. Three spaces, all `single` in `StorableSidebar.json`:
+  - `blendedGradient` #91D1CC → #D99DBD, overlay #D5B29C, intensity 0.686, `contentOverBackgroundAppearance` light,
+    `isVibrant`: 123/145/144 over black and 177/199/198 over white at the top, 0.21 of the backdrop showing.
+  - `blendedGradient` #8796DF → #BB88DF, overlay #75CCDC, intensity 0.838, light, vibrant: 117/122/166 and 157/162/206, 0.16.
+  - `blendedSingleColor` #26456B, intensity 0.8, dark: 52/66/89 and 100/115/138, 0.19.
+- So a light-content gradient is drawn like one made in the editor: its own colours at about
+  `SpaceTheme.solidAlpha(intensity)` over the dark material 63 + 0.53 · backdrop (macOS is Dark; Arc's appearance is
+  one for the browser, #700), with dark text. Cra imported it as stops whitened for its blur and drawn at α 0.95 above an
+  intensity of 0.56: 185/208/208 and 168/171/215 over black, a pale and nearly opaque sidebar. Imported as the dots
+  on Auto (`ArcThemeImport.Fit.pad`) Cra draws 125/145/143 and 115/120/162 over black, 177/198/196 and 156/162/204 over
+  white: within 6 of Arc at every patch. Spaces imported before are re-fitted once at launch from Arc's file
+  (`ArcThemeImport.refitted`, `AppSettings.arcGradientsRefitted`).
+- The one-colour space is over the same 63 + 0.53 material, not the darker one #876 measured on macOS 26.7 with Arc
+  1.174 (which gives 43/57/79 and 74/88/110 here). Cra keeps the darker material below macOS 27
+  (`SidebarBackdrop.darkensOneColour`) and now draws 55/69/91 and 101/116/137.
+- Under Cra's translucent sidebar (not in Arc) the re-fit waits (`AppSettings.refitsArcGradients`): a re-fitted theme
+  follows macOS, and there that picks dark glass on a dark Mac, 65/77/76 over black where the stops drew 167/174/173.
+- [U] Not measured on this Mac: macOS Light, the inactive window, a dark-content gradient, the floating sidebar.
