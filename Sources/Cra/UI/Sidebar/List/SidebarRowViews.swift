@@ -99,8 +99,7 @@ enum SidebarSymbols {
         if name == ignoreCacheReload { return ignoreCacheReloadImage(size: size, weight: weight) }
         if name == siteControls { return siteControlsImage(size: size) }
         if name == siteControlsBoosted { return siteControlsImage(size: size, boosted: true) }
-        return NSImage(systemSymbolName: name, accessibilityDescription: nil)?
-            .withSymbolConfiguration(.init(pointSize: size, weight: weight))
+        return SymbolImages.image(name, size: size, weight: weight)
     }
 
     /// A glyph before an address or a search: Arc's short-handled magnifier (ArcGlassImage) in place of SF's
