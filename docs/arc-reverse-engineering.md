@@ -6601,3 +6601,25 @@ Space 1 ⌘O"). The page reported what it saw to the server that served it.
 - Under Cra's translucent sidebar (not in Arc) the re-fit waits (`AppSettings.refitsArcGradients`): a re-fitted theme
   follows macOS, and there that picks dark glass on a dark Mac, 65/77/76 over black where the stops drew 167/174/173.
 - [U] Not measured on this Mac: macOS Light, the inactive window, a dark-content gradient, the floating sidebar.
+
+## The band of light at launch (Arc 1.178.2, macOS 27.4, 19 Dec 2026)
+
+As a launch brings its window up, Arc sends one soft band of white light across it, bottom to top. Measured on one
+launch, captured at 60 fps (`screencapture -v` of the window's rectangle), the Personal space's light gradient, by
+comparing each frame with the settled window down one column of the sidebar and one of the page:
+
+- It covers the whole window: the same band, at the same height in the same frame, in the sidebar's column and
+  in the page's, and over the banner along the bottom.
+- 50 ms after the window's first frame the band comes in at the bottom edge. It is white, about 45 % at its middle
+  (0.43–0.47 in the frames where the middle is inside the window) and clear at both edges, about 60 % of the
+  window's height from edge to edge.
+- Its middle is 22 % of the height up at 133 ms, 46 % at 167 ms, 65 % at 200 ms and at the top edge at 250 ms.
+  The half behind it leaves there slower: 29 % white at the top edge at 300 ms, 24 % at 400 ms, 12 % at 500 ms,
+  nothing after about 580 ms.
+- Cra: CraCore `LaunchSweep` (0.15 s after the call that shows the window, whose first frame comes about 0.1 s after
+  that call; 0.58 s, a band 60 % of the height at 45 % white, the cubic Bézier
+  0.5, 1, 0.1, 0.8 fitted to those eight moments within 1.4 % of the way) and `LaunchSweepOverlay`, a window over
+  the browser window as the download's flight has, since the pages are windows above the browser window's views.
+  Every window a launch brings to the front has it; with Reduce Motion none does.
+- Not measured: a dark theme (the band may not be white there), a window opened later (⌘N), Reduce Motion, and
+  whether the band's own opacity falls as it leaves or only its position moves (Cra moves it).
