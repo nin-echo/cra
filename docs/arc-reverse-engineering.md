@@ -6630,9 +6630,14 @@ A 2x capture of Arc's window with ⌘T open (`screencapture -l` of the window, f
 the bar over the blank card), read pixel by pixel beside the same capture of Cra. Every earlier measurement of the
 bar was on a Mac in Dark mode.
 
-- The bar's frame is the same: 763 × 327.5 pt of fill inside a one-pixel hairline, corners that fit a 10.5 pt
-  radius at the hairline. Cra's fill is 327 pt tall: its rows start half a point higher under the divider, and
-  the whole bar sits one point lower in a 1410 pt window (Arc's hairline is 536 pt down, Cra's 537).
+- The bar's frame: 763 × 327.5 pt of fill inside a one-pixel hairline, so 328.5 pt for five rows, corners that
+  fit a 10.5 pt radius at the hairline. In a 1410 pt window the hairline's pixel is 536 pt down and the fill
+  starts at 536.5: the 168.5 pt above the middle of `CommandBarPlacement` (#2006) is the fill's top. Cra's bar was
+  328 pt, its rows half a point higher under the divider, and its frame one point lower. Now the frame's top is
+  on the hairline (`CommandBarPlacement.frameTop`), the rows keep the divider's half point (`dividerRoom`), and
+  since a window is whole points tall the bar's shape and its shadow stop half a point above the window's bottom
+  edge. Hairline, fill and rows are on the same pixel rows and columns as Arc's; only the top fill row at each
+  corner differs, 29 pixels in on Arc and 20 on Cra, one antialiased row.
 - The panel is (250,249,249), the hairline round it one pixel of (165,164,164) on every side whatever the shadow
   beside it reads. Cra had 253 and a hairline of 233.
 - The divider under the field is one pixel of 224 that stops 12 pt from the hairline on both sides. Cra's was two
@@ -6642,11 +6647,37 @@ bar was on a Mac in Dark mode.
 - Inks, the darkest pixel of each: the magnifier (0,0,0), a row's title 50, "Switch to Tab" 168, the placeholder
   (126,125,125), the ⓘ 126 on a 253 disc 23.5 pt wide that ends 22 pt from the hairline. The disc casts a soft
   shadow: the panel goes from 249 to 238 at its left edge and 234 under it, over about 14 pt.
-- The shadow round the bar darkens the card 23.8 % beside it, 34.1 % below and 15.5 % above, 3 pt out; Cra's own
-  reads 22.4, 32.7 and 15.0 in the same capture. `CommandBarShadow` keeps its fit over a white page.
+- The shadow round the bar darkens the card 23.8 % beside it, 34.1 % below and 15.5 % above, 3 pt out; Cra's at
+  41 % read 22.4, 32.7 and 15.0 in the same capture, and at 43 % (`CommandBarShadow.opacity`) 24.2, 35.3 and 14.9,
+  within 1.2 points of Arc's at every distance out to 130 pt.
 - Cra: `CommandBarInks` and the light half of `CommandBarTones.panel` and `selectionAlpha`. After them the
   hairline, panel, divider, magnifier, placeholder, title, "Switch to Tab" and the ⓘ's glyph and disc read the
-  same pixels as Arc's; the ⓘ's shadow is 2–3 levels lighter than Arc's.
+  same pixels as Arc's; the ⓘ's shadow is within 3 levels (236 at the disc's left edge where Arc's is 238).
 - Arc stores each space's `primaryColorPalette`; Cra rebuilds it from the theme's first colour (`ThemeTones`),
   and from Arc's own first base colour it lands within 3/255 of the stored one (#91D1CC gives shadedDark #19635E,
   Arc's #18615C). A space whose colours were changed in Cra's editor gets a palette of those colours, not Arc's.
+
+## The floating sidebar on macOS Light (Arc 1.178.2, macOS 27.4 Light, 19 Dec 2026)
+
+Arc and Cra in the same state: the sidebar hidden, held out over a window with no tab (#483), the window in front,
+2x captures of the window, medians of 24 × 10 px patches near the sidebar's right edge. The sidebar reads the same
+over a black and over a white desktop in both (it lies over the window's own card), so one capture each. Three of
+the reporter's spaces, with Arc's own themes in Cra's profile.
+
+| | Arc top | Arc 75 % | Cra before, top | Cra now, top | Cra now, 75 % |
+|---|---|---|---|---|---|
+| teal → pink, beige over it (0.69) | 198/218/217 | 210/193/190 | 171/186/187 | 199/214/215 | 211/183/176 |
+| blue → violet, cyan over it (0.84) | 173/176/221 | 161/188/217 | 153/153/197 | 175/176/221 | 155/187/214 |
+| navy #26456B, one colour (0.8), white text | 114/130/154 | 115/131/154 | 66/80/103 | 117/132/154 | 117/132/154 |
+
+- Arc's ground under the theme is almost white on macOS Light, under the navy space too. Cra's was the dark
+  `.hudWindow` under 35 % white, fitted with the Mac in Dark mode, and the dark material under the navy space.
+  `SidebarBackdrop.floatingLiftOnMacOSLight` (0.88, tried live with `cra://debug?lift=`: 0.35, 0.9, 0.92 and 1 on
+  each space) and `floatingMaterialDark(macOSDark:)`.
+- Still off: a gradient's lower half. The third colour is stronger in Cra than in Arc: at 90 % down the teal space
+  reads 209/181/169 where Arc's is 211/189/184, the blue one 148/191/214 where Arc's is 157/189/216. With the third
+  colour taken out Cra reads 226/198/214 there, so Arc's share of it is between a half and nine tenths of Cra's,
+  not the same in each channel. `SpaceGradient.overlayLayerOpacity` gives the overlay more than its opaque share
+  over a see-through base; Arc may lay the finished gradient over the ground as one. Not settled.
+- Not measured: the docked sidebar on macOS Light (Arc's window had no tab), a dark gradient that isn't drawn over
+  the material, the floating sidebar over a page, and all of it with the window inactive.

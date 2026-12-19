@@ -291,6 +291,20 @@ struct SidebarBackdropTests {
         #expect(SidebarBackdrop.floatingLift(dark: true, reduceTransparency: true, lift: 0.35) == 0.15)
     }
 
+    /// Arc 1.178.2 on macOS 27.4 Light (19 Dec 2026, the sidebar held out over a window with no tab): the ground under
+    /// the theme is almost white, under a navy one-colour space too.
+    @Test func onMacOSLightTheFloatingSidebarLiesOnAnAlmostWhiteGround() {
+        #expect(SidebarBackdrop.floatingLift(dark: false, reduceTransparency: false, lift: 0.35, macOSDark: false) == 0.88)
+        #expect(SidebarBackdrop.floatingLift(dark: false, reduceTransparency: true, lift: 0.35, macOSDark: false) == 0, "Reduce transparency keeps its opaque fill")
+        for (paletteDark, lightMaterial) in [(true, false), (false, false), (false, true), (true, true)] {
+            #expect(!SidebarBackdrop.floatingMaterialDark(paletteDark: paletteDark, overMaterial: true, lightMaterial: lightMaterial, macOSDark: false),
+                    "on macOS Light a theme over the material floats on the light one, a navy space too")
+        }
+        #expect(SidebarBackdrop.floatingMaterialDark(paletteDark: true, overMaterial: false, lightMaterial: false, macOSDark: false),
+                "a dark gradient that isn't over the material keeps its own: not measured on macOS Light")
+        #expect(SidebarBackdrop.floatingMaterialDark(paletteDark: true, overMaterial: true, lightMaterial: false, macOSDark: true), "macOS Dark is as before")
+    }
+
     /// AppKit's material follows its window, not the app (GitHub #156): a window restored from the Dock
     /// is miniaturized and holds neither key nor main for the whole genie, although the app is active.
     @Test(.bug("https://github.com/VictorKildahl/cra/issues/156"))
