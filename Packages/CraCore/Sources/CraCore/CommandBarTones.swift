@@ -7,13 +7,18 @@ import Foundation
 /// both fit `focus` at 0.86 over the panel where it sits on the page (≈ 28 grey) within 3/255 since `focus` is Arc's own mix
 /// (#1971; 8/255 before).
 /// The info badge right of the empty field is filled with `backgroundExtra` ((17,13,0), (5,6,39)).
+/// On a light bar the selected row is `focus` as it is, nothing of the panel through it: Arc 1.178.2 (19 Dec 2026, Mac
+/// in Light mode, a screenshot of ⌘T on a teal space whose stored shadedDark is #18615C) draws (139,175,172) on its
+/// 249 panel, and white and that shadedDark half and half are (140,176,174). At 0.86 it would be (155,186,184),
+/// the washed-out row Cra drew until then.
 public struct CommandBarTones: Equatable, Sendable {
     public var selection: ArcThemeData.Color
     public var badge: RGB
     /// What the field fills selected text with, typed or completed inline.
     public var fieldSelection: RGB
 
-    public static let selectionAlpha = 0.86
+    /// How much of the selected row is `focus`, the rest the panel under it.
+    public static func selectionAlpha(dark: Bool) -> Double { dark ? 0.86 : 1 }
 
     /// The tint over the bar's material (`.hudWindow` dark, `.popover` light). Arc's dark bar is
     /// see-through (#502): (26,26,26) over a black page, ≈ 47 over a white one, in between over photos. A
@@ -40,7 +45,7 @@ public struct CommandBarTones: Equatable, Sendable {
                                                     tintedLight: tintedLight, dark: dark),
                                uniquingKeysWith: { a, _ in a })
         // The field's selection is the subtitle colour, opaque (Arc 1.178 live, #2115), not the row's focus colour.
-        self.init(selection: ArcThemeData.Color(slots["focus"]?.rgb ?? shadedDark, Self.selectionAlpha),
+        self.init(selection: ArcThemeData.Color(slots["focus"]?.rgb ?? shadedDark, Self.selectionAlpha(dark: dark)),
                   badge: slots["backgroundExtra"]?.rgb ?? (dark ? .black : .white),
                   fieldSelection: slots["subtitle"]?.rgb)
     }
