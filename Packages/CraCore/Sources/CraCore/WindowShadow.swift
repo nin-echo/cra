@@ -194,4 +194,16 @@ public enum WindowOpacity {
         guard let backdrop else { return false }
         return backdrop.source == .none && backdrop.dim >= 1
     }
+
+    /// Whether an active window draws its flat fill instead of the blur: under Reduce transparency, or with Settings ▸
+    /// System ▸ "Opaque window while the sidebar is hidden" on once the sidebar is away and a page fills every card.
+    /// The blur then shows only in the window's thin margins, yet macOS blends the whole see-through window with what
+    /// is behind it at every frame a page draws. Measured on an M1 Max at 5K (19 Dec 2026, frames that reached the
+    /// screen): a pinch zoom stood still for 84-100 ms at a time and a page of a hundred animated layers showed 42 of
+    /// its 60 frames a second; with the flat fill no pinch frame came later than 52 ms and the page showed 52.
+    /// A card without a page (Arc's see-through empty card) or an Easel keeps the blur, which shows through it.
+    public static func flatBackdrop(reduceTransparency: Bool, opaqueWhenSidebarHidden: Bool, sidebarVisible: Bool,
+                                    pagesFillCards: Bool) -> Bool {
+        reduceTransparency || (opaqueWhenSidebarHidden && !sidebarVisible && pagesFillCards)
+    }
 }

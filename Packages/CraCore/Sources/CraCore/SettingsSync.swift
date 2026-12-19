@@ -376,6 +376,7 @@ public extension AppSettings {
         s.perfRecording = AppSettings.perfRecordingDefault
         s.perfHidesSiteNames = false
         s.toolbarDefaultMigrated = true
+        s.arcGradientsRefitted = true
         s.newTabButtonDefaultMigrated = true
         s.commandBarScopeMigrated = true
         s.splitStacksDefaultMigrated = true
@@ -404,6 +405,7 @@ public extension AppSettings {
         s.homePage.defaultBrowserSnoozedUntil = homePage.defaultBrowserSnoozedUntil
         s.homePage.whatsNewVersion = homePage.whatsNewVersion
         s.toolbarDefaultMigrated = true
+        s.arcGradientsRefitted = true
         s.newTabButtonDefaultMigrated = true
         s.commandBarScopeMigrated = true
         s.splitStacksDefaultMigrated = true
