@@ -337,6 +337,11 @@ final class SuggestionEngine {
     private struct ArchiveSlice {
         let stamp: ArchiveStamp
         let rows: [(ArchivedItem, Searchable)]
+        /// Where each entry is in `rows`: a listed row finds its entry here. Walking the archive for it copied every
+        /// entry on the way, 7 ms for one letter typed over an archive of a few thousand.
+        let rowOf: [ArchivedItem.ID: Int]
+
+        func entry(_ id: ArchivedItem.ID) -> ArchivedItem? { rowOf[id].map { rows[$0].0 } }
     }
 
     private struct HistorySlice {
@@ -365,6 +370,22 @@ final class SuggestionEngine {
         let historyStamp: HistoryStamp
         let archiveHits: [Int]
         let historyHits: [Int]
+    }
+
+    /// Every folder a tab can be pinned to, walked once per change to the sidebar instead of on every keystroke: the
+    /// stamp is the one the tab index trusts (TabStamp).
+    private var folderTargets: (revision: Int, itemChanges: Int, incognito: Bool, targets: [FolderMoveTarget])?
+
+    func folderMoveTargets(incognito: Bool) -> [FolderMoveTarget] {
+        let revision = store.revision, itemChanges = store.items.changeCount
+        if let folderTargets, folderTargets.revision == revision, folderTargets.itemChanges == itemChanges,
+           folderTargets.incognito == incognito {
+            return folderTargets.targets
+        }
+        let targets = FolderMoveTarget.all(in: incognito ? [] : store.orderedSpaces, children: { self.store.children(of: $0) })
+        folderTargetBuildCount += 1
+        folderTargets = (revision, itemChanges, incognito, targets)
+        return targets
     }
 
     /// A space's Show in Sidebar rows, made once per opening, and again when Open folders on cards is turned on or off
@@ -439,6 +460,7 @@ final class SuggestionEngine {
     private(set) var tabBuildCount = 0
     private(set) var archiveBuildCount = 0
     private(set) var historyBuildCount = 0
+    private(set) var folderTargetBuildCount = 0
     /// The profile of the space the bar is in: its archive and history rows are that profile's (#609).
     private var barProfile: UUID?
 
@@ -490,7 +512,8 @@ final class SuggestionEngine {
     }
 
     private static func makeArchiveSlice(_ stamp: ArchiveStamp, items: [ArchivedItem], keys: [Searchable]) -> ArchiveSlice {
-        ArchiveSlice(stamp: stamp, rows: Array(zip(items, keys)))
+        ArchiveSlice(stamp: stamp, rows: Array(zip(items, keys)),
+                     rowOf: Dictionary(items.enumerated().map { ($1.id, $0) }, uniquingKeysWith: { first, _ in first }))
     }
 
     private static func makeHistorySlice(_ stamp: HistoryStamp, items: [HistoryEntry], keys: [Searchable]) -> HistorySlice {
@@ -1020,11 +1043,13 @@ final class SuggestionEngine {
         let cards = store.settings.folderCards
         let pageURL = currentTabID.flatMap { store.item($0)?.tab?.url }
         for a in bindings.actions where a.inCommandBar && TabGroupEdits.offers(action: a.id, cards: cards) {
-            if a.id == PageWatchCommand.id, !PageWatchCommand.offered(url: pageURL, incognito: incognito) { continue }
             // On cards New Folder is New Group (TabGroupEdits.commandName).
             let name = TabGroupEdits.commandName(a.id, name: a.name, cards: cards)
             let s = nameScore(name, triggers: a.triggers)
             guard s > 0 else { continue }
+            // Asked only of a row that would be listed: it reads the system model's availability, half a millisecond
+            // that every keystroke paid three times over.
+            if a.id == PageWatchCommand.id, !PageWatchCommand.offered(url: pageURL, incognito: incognito) { continue }
             out.append((Suggestion(id: "cmd:\(a.id)", kind: .command(a.id), title: name, subtitle: "Command",
                                    url: nil, faviconKey: nil, symbol: a.symbol ?? "command", trailing: a.primary?.display, score: s,
                                    startsName: s >= Self.startsNameScore),
@@ -1102,8 +1127,7 @@ final class SuggestionEngine {
         // words, "pin to rel" (#1832; FolderMoveTarget.score). Group on cards.
         if currentTabID != nil {
             let kind = TabGroupEdits.containerName(cards: store.settings.folderCards)
-            let spaces = incognito ? [] : store.orderedSpaces
-            for target in FolderMoveTarget.all(in: spaces, children: { self.store.children(of: $0) }) {
+            for target in folderMoveTargets(incognito: incognito) {
                 let m = target.score(query: q)
                 if m > 0 {
                     out.append((Suggestion(id: "folder:\(target.folderID)", kind: .moveToFolder(target.folderID), title: target.title,
@@ -1118,9 +1142,19 @@ final class SuggestionEngine {
     /// "Search only the current space’s tabs" (#307). A tab open in another space
     /// then doesn't hide its history row either.
     private func commandBarTabs() -> [SidebarItem] {
-        TabSearchScope.commandBarTabs(store.profileTabs(window: nil), space: { self.store.spaceID(ofItem: $0.id) },
-                                      windowSpace: store.focusedSpaceID, currentSpaceOnly: store.settings.commandBarCurrentSpaceOnly)
+        // Opening the bar asked twice, for the index and for the recent tabs: a walk of the profile and a parent walk
+        // per tab each time, 4 ms at a few hundred tabs. The tab index's stamp says when the answer changes.
+        let stamp = currentStamps(profile: nil).tab
+        if let scopedTabs, scopedTabs.stamp == stamp { return scopedTabs.tabs }
+        let tabs = TabSearchScope.commandBarTabs(store.profileTabs(window: nil), space: { self.store.spaceID(ofItem: $0.id) },
+                                                 windowSpace: store.focusedSpaceID, currentSpaceOnly: store.settings.commandBarCurrentSpaceOnly)
+        scopedTabs = (stamp, tabs)
+        scopedTabsWalks += 1
+        return tabs
     }
+
+    private var scopedTabs: (stamp: TabStamp, tabs: [SidebarItem])?
+    private(set) var scopedTabsWalks = 0
 
     private func recentSuggestions(excluding current: UUID?) -> [Suggestion] {
         // The latest without sorting every tab (#617): seven, or as many as the bar lists (#1333).
@@ -1189,7 +1223,7 @@ final class SuggestionEngine {
             s.spaceID = sid
             s.subtitle = [spaceName, store.isPinned(id) ? "Pinned" : "", Self.humanURL(s.url ?? "")].filter { !$0.isEmpty }.joined(separator: " · ")
         case .archived(let id) where s.id.hasPrefix("arch:"):
-            guard let entry = store.archive.first(where: { $0.id == id }) else { break }
+            guard let entry = archiveSlice?.entry(id) ?? store.archive.first(where: { $0.id == id }) else { break }
             let spaceName = entry.sourceSpaceID.flatMap { store.space($0)?.title } ?? ""
             s.spaceID = spaceName.isEmpty ? nil : entry.sourceSpaceID
             s.subtitle = ["Archived \(Self.relative(entry.archivedAt))", spaceName, Self.humanURL(s.url ?? "")].filter { !$0.isEmpty }.joined(separator: " · ")

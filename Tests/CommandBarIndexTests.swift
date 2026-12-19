@@ -3,8 +3,10 @@ import Foundation
 import SQLite3
 
 enum PageWatchCommand {
-    static let id = "watchPage"
-    static func offered(url _: String?, incognito _: Bool) -> Bool { false }
+    static let id = "notifyMe"
+    /// How often the bar asked: the real answer reads the system model's availability.
+    @MainActor static var asked = 0
+    @MainActor static func offered(url _: String?, incognito _: Bool) -> Bool { asked += 1; return true }
 }
 
 /// Tests persistent SearchIndex reuse across opens, slice-level invalidation, cached historyURLSet,
@@ -23,6 +25,7 @@ enum CommandBarIndexTests {
         prepareIndexCoalescesAndEvictDropsCache()
         cachedHistoryURLSetAndTopKNarrowing()
         deleteArchivedTabAndQuickActions()
+        keystrokesSkipWorkTheirRowsDontNeed()
         searchEnginesCachedKeywordsDoesNotBlock()
         scopeHintReflectsSpaceTriggerSetting()
         print("Command bar index: \(checks) checks passed")
@@ -195,6 +198,9 @@ enum CommandBarIndexTests {
             check(false, "archived tab appears in suggestions before deletion")
             return
         }
+        // The listed row is finished from the engine's own archive rows, not by walking the store's archive.
+        check(archivedRow.subtitle.hasPrefix("Archived ") && archivedRow.subtitle.hasSuffix(SuggestionEngine.humanURL(url)),
+              "an archived row says when it was archived and where it goes (got \(archivedRow.subtitle))")
         let archiveVersionBefore = store.archiveVersion
         let historyVersionBefore = store.historyVersion
         check(engine.delete(archivedRow), "engine.delete removes archived tab suggestion")
@@ -218,6 +224,52 @@ enum CommandBarIndexTests {
         let removed = engine.suggestions(for: "docs", mode: .newTab, currentTabID: nil)
         check(removed.items.first?.id != "quickAction", "removing quick action takes effect immediately")
         engine.endSession()
+    }
+
+    /// What every keystroke paid for whatever was typed: the page-watch command asking whether the system model is
+    /// there (three times a keystroke, half a millisecond each), and a walk of every folder for the Pin to rows.
+    @MainActor
+    private static func keystrokesSkipWorkTheirRowsDontNeed() {
+        let store = AppComposition(clock: ManualScheduler()).store
+        let bindings = KeyBindingRegistry()
+        let engine = SuggestionEngine(store: store, bindings: bindings)
+        let space = store.orderedSpaces[0]
+        let folder = store.createFolder(named: "Release", in: space.pinnedContainerID)
+        let tab = store.createTab(url: "https://example.com/", title: "Example", in: space.id, select: true)
+        engine.beginSession(spaceShown: nil, prepareAsync: false)
+        defer { engine.endSession() }
+        func rows(_ typed: String) -> [Suggestion] { engine.suggestions(for: typed, mode: .newTab, currentTabID: tab.id).items }
+
+        PageWatchCommand.asked = 0
+        for typed in ["g", "gi", "git", "gith", "githu", "github"] { _ = rows(typed) }
+        check(PageWatchCommand.asked == 0, "typing what isn't the page-watch command never asks for the model (asked \(PageWatchCommand.asked))")
+        check(rows("notify me").contains { $0.id == "cmd:notifyMe" } && PageWatchCommand.asked > 0, "its own name still lists it, asking first")
+
+        let builds = engine.folderTargetBuildCount
+        check(rows("rel").contains { $0.id == "folder:\(folder.id)" }, "a folder's name lists its Pin to row")
+        for typed in ["r", "re", "rele", "pin to rel"] { _ = rows(typed) }
+        check(engine.folderTargetBuildCount - builds <= 1, "the folders are walked once while the sidebar is unchanged")
+        store.rename(folder.id, to: "Shipping")
+        check(rows("ship").contains { $0.id == "folder:\(folder.id)" } && !rows("rel").contains { $0.id == "folder:\(folder.id)" },
+              "a renamed folder is found by its new name only")
+        let nested = store.createFolder(named: "Nightly", in: folder.id)
+        check(rows("night").contains { $0.id == "folder:\(nested.id)" }, "a new folder is listed at once")
+
+        // Opening the bar: its recent tabs and its index come from one walk of the profile's tabs, and from none
+        // while nothing changed since the last opening.
+        engine.endSession()
+        let other = store.createTab(url: "https://example.org/other", title: "Other", in: space.id, select: false)
+        let walks = engine.scopedTabsWalks
+        engine.beginSession(spaceShown: nil, prepareAsync: false)
+        check(rows("").contains { $0.id == "tab:\(other.id)" }, "a tab opened since is among the recent ones")
+        _ = rows("oth")
+        check(engine.scopedTabsWalks - walks == 1, "one walk for the opening and the first keystroke (got \(engine.scopedTabsWalks - walks))")
+        engine.endSession()
+        engine.beginSession(spaceShown: nil, prepareAsync: false)
+        _ = rows("")
+        check(engine.scopedTabsWalks - walks == 1, "and none for the next opening with the sidebar unchanged")
+        store.archiveTab(other.id, reason: .manual)
+        check(!rows("").contains { $0.id == "tab:\(other.id)" }, "a closed tab leaves the recent ones")
     }
 
     @MainActor
