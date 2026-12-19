@@ -1,0 +1,16 @@
+# Settings ▸ System ▸ "Opaque window while the sidebar is hidden" (not in Arc). A see-through window is blended with
+# what is behind it at every frame its page draws: with the sidebar hidden the blur shows only in the window's thin
+# margins, and a pinch zoom still waited 84-100 ms for frames (19 Dec 2026). With the switch on (the default), the window draws its
+# flat fill once the sidebar is away and a page fills the card; a docked sidebar keeps the blur, which shows there.
+budget rss=700 stalls50=10
+# The translucent sidebar gives the default theme a blur to leave out.
+seed settings.json {"hasSeenImportPrompt": true, "toolbarDefaultMigrated": true, "translucentSidebar": true, "opaqueWindowWhenSidebarHidden": true}
+cra://debug?reduceTransparency=off
+cra://open?url=${PAGE}?n=opaque
+expect-log loaded 127\.0\.0\.1 \(HTTP 200\)
+wait 1
+# The sidebar is docked: the blur stays, switch or not.
+reject-log sidebar backdrop: .*pages fill the window
+cra://action/toggleSidebar
+wait 1
+expect-log sidebar backdrop: .*flat, .*pages fill the window$
