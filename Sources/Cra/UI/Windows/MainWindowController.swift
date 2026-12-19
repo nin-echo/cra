@@ -273,6 +273,7 @@ final class MainWindowController: NSWindowController, NSWindowDelegate, BrowserM
         shell.isIncognito = isIncognito
         shell.sidebarWidth = CGFloat(store.prefs.sidebarWidth)
         shell.sidebarVisible = sidebarVisible
+        shell.opaqueWhenSidebarHidden = store.settings.opaqueWindowWhenSidebarHidden
         shell.showToolbar = store.settings.showsBar(above: selectedTabID.flatMap { store.item($0)?.tab?.url })
         shell.autoHideToolbar = store.settings.hidesToolbar(above: selectedTabID.flatMap { store.item($0)?.tab?.url })
         shell.revealToolbarAtOnce = store.settings.revealToolbarAtOnce
