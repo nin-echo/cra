@@ -25,6 +25,13 @@ struct SharingTests {
         #expect(Sharing.mayReport(hasUpdateFeed: c.feed, testDataFolder: c.dataDir, bundleID: c.bundle, endpointOverride: c.override) == c.may)
     }
 
+    @Test func aForksOwnFeedIsNotTheReleasedApps() {
+        #expect(Sharing.isReleaseFeed("https://github.com/VictorKildahl/cra/releases/latest/download/appcast.xml"))
+        #expect(Sharing.isReleaseFeed("https://github.com/VictorKildahl/cra/releases/latest/download/appcast-intel.xml"))
+        #expect(!Sharing.isReleaseFeed("https://github.com/nin-echo/cra/releases/latest/download/appcast.xml"))
+        #expect(!Sharing.isReleaseFeed(nil), "a dev build has no feed")
+    }
+
     @Test func endpointsLiveOnCrabrowserApp() {
         #expect(Sharing.statsURL(base: nil).absoluteString == "https://crabrowser.app/api/stats")
         #expect(Sharing.crashURL(base: nil).absoluteString == "https://crabrowser.app/api/crash")
