@@ -10,6 +10,9 @@ final class CommandBarView: NSView {
     static let rowHeight: CGFloat = 46
     static let fieldHeight: CGFloat = 64
     static func height(forRows n: Int) -> CGFloat { fieldHeight + (n == 0 ? 0 : CGFloat(n) * rowHeight + CGFloat(n - 1) * 4 + 18) }
+    /// The bar over the page keeps its divider's half point between the field and the rows, as Arc's does: five rows
+    /// are 328.5 pt there (Arc 1.178.2, CommandBarPlacement). The window sets it with the bar's frame.
+    var dividerRoom: CGFloat = 0 { didSet { if dividerRoom != oldValue { needsLayout = true } } }
 
     private let controller: CommandBarController
     private let favicons: FaviconCache
@@ -555,7 +558,10 @@ final class CommandBarView: NSView {
         defer { syncShadow() }
         let radius = CGFloat(SidebarAddressPanel.cornerRadius)
         let top: CGFloat = card?.top ?? developer?.topRadius ?? (compact ? radius : attached ? 10 : 12)
-        let path = Self.path(b, top: top, bottom: card?.bottom ?? (developer != nil ? CGFloat(DeveloperBarPanel.bottomRadius) : compact ? radius : 12))
+        // A window is whole points tall, so the divider's half point makes it half a point more than the bar: the bar's
+        // shape stops that much above the window's bottom edge (Arc's five rows are 328.5 pt).
+        let shapeBounds = NSRect(x: 0, y: 0, width: b.width, height: b.height - dividerRoom)
+        let path = Self.path(shapeBounds, top: top, bottom: card?.bottom ?? (developer != nil ? CGFloat(DeveloperBarPanel.bottomRadius) : compact ? radius : 12))
         shape.frame = b
         shape.path = path
         border.frame = b
@@ -637,7 +643,7 @@ final class CommandBarView: NSView {
         // The rows' clip spans the rows in view; each row sits at its place in the whole list, offset by the
         // first one in view. A step that scrolls moves them a whole row at once, as Arc's list does (#1236): a
         // slide left the selected row below the clip while it ran, and ↓ held kept it there.
-        list.frame = NSRect(x: 0, y: fh + 6, width: b.width, height: CGFloat(shownRows) * Self.pitch)
+        list.frame = NSRect(x: 0, y: fh + 6 + dividerRoom, width: b.width, height: CGFloat(shownRows) * Self.pitch)
         layoutRows()
         // Arc: 60 pt at the bottom, edge to edge under the outline, in the last row's place.
         let nh = CGFloat(SearchSuggestionsNotice.bannerHeight)
@@ -695,7 +701,8 @@ final class CommandBarView: NSView {
         CATransaction.setDisableActions(true)
         if panel.frame != frame { panel.setFrame(frame, display: false) }
         let bounds = CGRect(origin: .zero, size: frame.size)
-        let bar = CGRect(x: m, y: m, width: window.frame.width, height: window.frame.height)
+        // The bar's shape, not its window: the half point the window has more is clear along its bottom (dividerRoom).
+        let bar = CGRect(x: m, y: m + dividerRoom, width: window.frame.width, height: window.frame.height - dividerRoom)
         // The bar's own shape: its 12 pt corners (the plain bar's, top and bottom).
         let shape = CGPath(roundedRect: bar, cornerWidth: 12, cornerHeight: 12, transform: nil)
         shadowLayer.frame = bounds
