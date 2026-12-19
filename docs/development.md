@@ -321,6 +321,8 @@ what one look costs (one claim on the file coordinator, about a millisecond) is 
   card), then has its text and its three buttons, built once.
 - `scripts/test-symbol-images.sh`: SF Symbols made once per name, size and weight (`SymbolImages`): the same
   image when asked again, so a bar that sets its glyphs at every sync gives its image views nothing to draw.
+- `scripts/test-launch-sweep.sh`: the band of light over a window a launch brings up (`LaunchSweepOverlay`) off
+  screen: its own window over the browser window, the band from below the window to above it, nothing left after.
 - `scripts/test-pip-corners.sh`: the Picture in Picture hover controls in a transparent window like the
   overlay, read back through the window server: shown, the dark layer stays inside the window's 6 pt
   corners at every size class (#463).
