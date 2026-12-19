@@ -78,3 +78,42 @@ struct CommandBarPanelTests {
         #expect(abs(bar - CommandBarTonesTests.panel.g * 255) <= 3, "the bar is the panel the selected row was fitted on")
     }
 }
+
+/// Arc 1.178.2's light ⌘T bar (19 Dec 2026, Mac in Light mode, a 2x capture of the window): what its lines and inks
+/// read on screen, on the (250,249,249) panel.
+struct CommandBarInksTests {
+    static let panel = 249.5
+
+    @Test func theLightBarsLinesAndInksReadAsArcs() {
+        func reads(_ strength: Double, _ arc: Double, _ what: String) {
+            #expect(abs(CommandBarInks.onScreen(strength, ground: Self.panel) - arc) <= 2, "\(what): \(CommandBarInks.onScreen(strength, ground: Self.panel))")
+        }
+        reads(CommandBarInks.edge(dark: false), 164, "the hairline round the bar")
+        reads(CommandBarInks.divider(dark: false), 224, "the divider")
+        reads(CommandBarInks.lightTitle, 50, "a row's title")
+        reads(CommandBarInks.lightTrailing, 168, "Switch to Tab")
+        reads(CommandBarInks.magnifier(dark: false), 0, "the magnifier")
+        #expect(abs(CommandBarInks.onScreen(CommandBarInks.infoGlyph(dark: false), ground: 253) - 126) <= 2, "the ⓘ on its white disc")
+        #expect((CommandBarInks.lightPlaceholder * 255).rounded() == 126)
+    }
+
+    @Test func theLightDividerIsOnePixelAndStopsShortOfTheEdges() {
+        #expect(CommandBarInks.dividerHeight(dark: false) == 0.5 && CommandBarInks.dividerInset(dark: false) == 12)
+        #expect(CommandBarInks.infoTrailing(dark: false) == 22 && CommandBarInks.infoTrailing(dark: true) == 21)
+        #expect(CommandBarInks.infoShadow(dark: false).opacity > 0, "the ⓘ's disc is lifted off the light panel")
+    }
+
+    @Test func theDarkBarKeepsWhatWasFittedBefore() {
+        #expect(CommandBarInks.edge(dark: true) == 0.12 && CommandBarInks.divider(dark: true) == 0.08)
+        #expect(CommandBarInks.dividerHeight(dark: true) == 1 && CommandBarInks.dividerInset(dark: true) == 16)
+        #expect(CommandBarInks.magnifier(dark: true) == 0.85 && CommandBarInks.infoGlyph(dark: true) == 0.55)
+        #expect(CommandBarInks.infoShadow(dark: true).opacity == 0)
+    }
+
+    @Test func theLightPanelsTintComesToArcsOverItsMaterial() {
+        let p = CommandBarTones.panel(dark: false)
+        // `.popover` under the tint read 222 over the page in the capture the tint was fitted on.
+        let shown = p.alpha * p.rgb.r * 255 + (1 - p.alpha) * 222
+        #expect(abs(shown - 250) <= 1, "the light panel: \(shown)")
+    }
+}
