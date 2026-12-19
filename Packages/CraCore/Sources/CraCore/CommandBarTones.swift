@@ -71,7 +71,7 @@ public enum CommandBarInks {
     public static func magnifier(dark: Bool) -> Double { dark ? 0.85 : 1 }
     public static func infoGlyph(dark: Bool) -> Double { dark ? 0.55 : 0.5 }
     /// The ⓘ disc's shadow: none on the dark bar.
-    public static func infoShadow(dark: Bool) -> (opacity: Double, radius: Double, drop: Double) { dark ? (0, 0, 0) : (0.12, 5, 1) }
+    public static func infoShadow(dark: Bool) -> (opacity: Double, radius: Double, drop: Double) { dark ? (0, 0, 0) : (0.17, 7, 1.5) }
     /// A light bar's row title and its trailing words ("Switch to Tab"), black at these strengths.
     public static let lightTitle = 0.80, lightTrailing = 0.33
     /// A light bar's placeholder, an opaque grey.

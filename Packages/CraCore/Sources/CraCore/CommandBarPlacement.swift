@@ -10,4 +10,13 @@ public enum CommandBarPlacement {
     public static func top(windowMinY: Double, windowHeight: Double) -> Double {
         windowMinY + windowHeight / 2 + topAboveMiddle
     }
+
+    /// The hairline round the bar, in points. Those tops are the fill's: Arc 1.178.2 in a 1410 pt window (19 Dec 2026, a
+    /// 2x capture) has its hairline's pixel 536 pt down and the fill from 536.5, 168.5 above the middle.
+    public static let hairline: Double = 0.5
+
+    /// The top of the bar's frame, which holds the hairline.
+    public static func frameTop(windowMinY: Double, windowHeight: Double) -> Double {
+        top(windowMinY: windowMinY, windowHeight: windowHeight) + hairline
+    }
 }
