@@ -14,6 +14,12 @@ public enum Sharing {
         endpointOverride || (hasUpdateFeed && !testDataFolder && bundleID == "dk.kildahl.cra")
     }
 
+    /// Whether a build's feed (`SUFeedURL`) is the released app's. A fork that publishes its own builds has a feed
+    /// too, under the same bundle id, and its copies must not report to Cra's server as the released app.
+    public static func isReleaseFeed(_ feed: String?) -> Bool {
+        feed?.hasPrefix("https://github.com/VictorKildahl/cra/") == true
+    }
+
     public static func statsURL(base: String?) -> URL { url(base, "api/stats") }
     public static func crashURL(base: String?) -> URL { url(base, "api/crash") }
     public static func checkInURL(base: String?) -> URL { url(base, "api/checkin") }
