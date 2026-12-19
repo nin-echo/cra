@@ -6689,3 +6689,30 @@ comparing each frame with the settled window down one column of the sidebar and 
   Every window a launch brings to the front has it; with Reduce Motion none does.
 - Not measured: a dark theme (the band may not be white there), a window opened later (⌘N), Reduce Motion, and
   whether the band's own opacity falls as it leaves or only its position moves (Cra moves it).
+
+## The light command bar (Arc 1.178.2, macOS 27.4 Light, 19 Dec 2026)
+
+A 2x capture of Arc's window with ⌘T open (`screencapture -l` of the window, five rows, the teal Personal space,
+the bar over the blank card), read pixel by pixel beside the same capture of Cra. Every earlier measurement of the
+bar was on a Mac in Dark mode.
+
+- The bar's frame is the same: 763 × 327.5 pt of fill inside a one-pixel hairline, corners that fit a 10.5 pt
+  radius at the hairline. Cra's fill is 327 pt tall: its rows start half a point higher under the divider, and
+  the whole bar sits one point lower in a 1410 pt window (Arc's hairline is 536 pt down, Cra's 537).
+- The panel is (250,249,249), the hairline round it one pixel of (165,164,164) on every side whatever the shadow
+  beside it reads. Cra had 253 and a hairline of 233.
+- The divider under the field is one pixel of 224 that stops 12 pt from the hairline on both sides. Cra's was two
+  pixels of 233, 16 pt in.
+- The selected row is the palette's `focus` with nothing of the panel through it: (139,175,172) for the space's
+  stored shadedDark #18615C. Cra mixed it at 0.86, the dark bar's fit.
+- Inks, the darkest pixel of each: the magnifier (0,0,0), a row's title 50, "Switch to Tab" 168, the placeholder
+  (126,125,125), the ⓘ 126 on a 253 disc 23.5 pt wide that ends 22 pt from the hairline. The disc casts a soft
+  shadow: the panel goes from 249 to 238 at its left edge and 234 under it, over about 14 pt.
+- The shadow round the bar darkens the card 23.8 % beside it, 34.1 % below and 15.5 % above, 3 pt out; Cra's own
+  reads 22.4, 32.7 and 15.0 in the same capture. `CommandBarShadow` keeps its fit over a white page.
+- Cra: `CommandBarInks` and the light half of `CommandBarTones.panel` and `selectionAlpha`. After them the
+  hairline, panel, divider, magnifier, placeholder, title, "Switch to Tab" and the ⓘ's glyph and disc read the
+  same pixels as Arc's; the ⓘ's shadow is 2–3 levels lighter than Arc's.
+- Arc stores each space's `primaryColorPalette`; Cra rebuilds it from the theme's first colour (`ThemeTones`),
+  and from Arc's own first base colour it lands within 3/255 of the stored one (#91D1CC gives shadedDark #19635E,
+  Arc's #18615C). A space whose colours were changed in Cra's editor gets a palette of those colours, not Arc's.

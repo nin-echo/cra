@@ -26,7 +26,9 @@ public struct CommandBarTones: Equatable, Sendable {
     /// keeps the ≈ 28 panel the selected row was fitted on over dark pages. Before, (46,45,45) at 0.97 held
     /// the bar at 45–50 over anything, which put the darkest theme's selected row below the bar.
     public static func panel(dark: Bool) -> ArcThemeData.Color {
-        dark ? ArcThemeData.Color(RGB(26 / 255, 26 / 255, 26 / 255), 0.85) : ArcThemeData.Color(.white, 0.94)
+        // Light: Arc 1.178.2's panel is (250,249,249) (19 Dec 2026, a 2x capture over its blank card). White at 0.94
+        // came to 253 there over `.popover`, so the tint is the (252,251,251) that comes to Arc's.
+        dark ? ArcThemeData.Color(RGB(26 / 255, 26 / 255, 26 / 255), 0.85) : ArcThemeData.Color(RGB(252 / 255, 251 / 255, 251 / 255), 0.94)
     }
 
     /// The panel's tint over Liquid Glass (Discussion #2011): the same colour, thin enough that the glass's refraction
@@ -53,4 +55,34 @@ public struct CommandBarTones: Equatable, Sendable {
     public init(theme: SpaceTheme, dark: Bool) {
         self.init(shadedDark: theme.shadedDark, shaded: theme.shaded, midTone: theme.midTone, tintedLight: theme.tintedLight, dark: dark)
     }
+}
+
+/// The bar's lines and inks: the label colour (white on a dark bar, black on a light one) at these strengths. The dark
+/// bar's are the ones fitted on Arc 1.172–1.175. The light bar's are Arc 1.178.2's (19 Dec 2026, Mac in Light mode, a 2x
+/// capture of the window with ⌘T open), read off its (250,249,249) panel: the hairline round the bar is 164, the
+/// divider one pixel of 224 that stops 10.5 pt short of the fill's edges, a row's title 50, "Switch to Tab" 168, the
+/// placeholder 126, the magnifier black, and the ⓘ 126 on a white disc that casts a soft shadow (the panel beside it
+/// goes from 249 to 238 at the disc's left edge and to 233 under it).
+public enum CommandBarInks {
+    /// The hairline round the bar, half a point inside its edge.
+    public static func edge(dark: Bool) -> Double { dark ? 0.12 : 0.34 }
+    public static func divider(dark: Bool) -> Double { dark ? 0.08 : 0.10 }
+    /// The divider's height, in points.
+    public static func dividerHeight(dark: Bool) -> Double { dark ? 1 : 0.5 }
+    /// How far the divider stops from the bar's edges, in points: 24 pixels from the hairline's own pixel at 2x.
+    public static func dividerInset(dark: Bool) -> Double { dark ? 16 : 12 }
+    /// How far the ⓘ's 24 pt disc is from the bar's trailing edge, in points: Arc's light one ends 44 pixels from the
+    /// hairline's pixel at 2x.
+    public static func infoTrailing(dark: Bool) -> Double { dark ? 21 : 22 }
+    public static func magnifier(dark: Bool) -> Double { dark ? 0.85 : 1 }
+    public static func infoGlyph(dark: Bool) -> Double { dark ? 0.55 : 0.5 }
+    /// The ⓘ disc's shadow: none on the dark bar.
+    public static func infoShadow(dark: Bool) -> (opacity: Double, radius: Double, drop: Double) { dark ? (0, 0, 0) : (0.12, 5, 1) }
+    /// A light bar's row title and its trailing words ("Switch to Tab"), black at these strengths.
+    public static let lightTitle = 0.80, lightTrailing = 0.33
+    /// A light bar's placeholder, an opaque grey.
+    public static let lightPlaceholder = 126.0 / 255
+
+    /// What black at `strength` reads on a `ground` grey, 0...255.
+    public static func onScreen(_ strength: Double, ground: Double) -> Double { ground * (1 - strength) }
 }
