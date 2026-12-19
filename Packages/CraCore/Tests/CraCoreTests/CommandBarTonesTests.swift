@@ -47,6 +47,17 @@ struct CommandBarTonesTests {
         }
     }
 
+    /// Arc 1.178.2's light ⌘T bar (19 Dec 2026, Mac in Light mode): the teal Personal space, whose palette Arc stores
+    /// as shadedDark #18615C, shaded and midTone #78C7C1, tintedLight #E0F2F0. The row is (139,175,172) on a 249 panel.
+    @Test func onALightBarTheSelectedRowIsFocusWithNothingOfThePanelThroughIt() {
+        let teal = CommandBarTones(shadedDark: Self.rgb(0x18615C), shaded: Self.rgb(0x78C7C1), midTone: Self.rgb(0x78C7C1),
+                                   tintedLight: Self.rgb(0xE0F2F0), dark: false)
+        let panel = RGB(249 / 255, 249 / 255, 249 / 255)
+        let row = panel.mixed(with: teal.selection.rgb, teal.selection.alpha)
+        #expect(Self.gap(row, (139, 175, 172)) <= 2, "teal on a light bar: \(row)")
+        #expect(teal.selection.alpha == 1 && Self.gold.selection.alpha == 0.86, "a dark bar's row still lets its panel through")
+    }
+
     @Test func theInfoBadgeIsTheSpacesBackgroundExtra() {
         #expect(Self.gap(Self.gold.badge, (17, 13, 0)) <= 1)
         #expect(Self.gap(Self.arcDefault.badge, (5, 6, 39)) <= 1)
