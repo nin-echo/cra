@@ -86,8 +86,12 @@ final class CommandTextField {
     private static func placeholder(_ text: String, size: CGFloat = CommandBarType.fieldSize) -> NSAttributedString {
         NSAttributedString(string: text, attributes: [
             .font: NSFont.systemFont(ofSize: size, weight: NSFont.Weight(CommandBarType.fieldWeight)),
-            // Arc 1.172.1 live: the placeholder's ink peaks at (163,162,162).
-            .foregroundColor: NSColor(white: 0.64, alpha: 1),
+            // Arc 1.172.1 live: the placeholder's ink peaks at (163,162,162) on the dark bar; on the light one it is
+            // (126,125,125) (Arc 1.178.2, CommandBarInks).
+            .foregroundColor: NSColor(name: nil) { appearance in
+                appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua ? NSColor(white: 0.64, alpha: 1)
+                    : NSColor(white: CommandBarInks.lightPlaceholder, alpha: 1)
+            },
         ])
     }
 
