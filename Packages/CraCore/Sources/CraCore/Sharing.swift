@@ -186,7 +186,7 @@ public struct UsageStats: Codable, Equatable, Sendable {
         "folderPreviews", "followSidebarOrderOnClose", "fullscreenVideosOwnSpace", "hapticFeedbackOnReorder", "hapticFeedbackOnSpaceSwipe", "httpsOnly", "instantLinks", "keepInMenuBar", "littleWindowArchiveAfter",
         "littleWindowOnOptionCommandClick", "notifyMe", "notionCalendarPreviews", "outlookCalendarPreviews", "outlookMailPreviews", "littleWindowShortcutEverywhere", "liveCalendar", "mediaLibraryEnabled", "newTabButtonAtTop", "newTabsAtTop",
         "openLinksInForeground", "pageTopWindowDrag", "peekExpandInSourceTab", "peekInEveryTab", "peekLinksToOtherSites", "peekOnShiftClick",
-        "perfRecording", "powerSavingMode", "powerSavingOnBatteryOnly", "powerSavingLowBatteryOnly", "pullRequestPreviews", "recentPagesPreviews", "reopenClosedTabCurrentSpaceOnly", "reopenClosedTabKeepsSelection", "restoreWindows", "searchEngine", "searchSuggestions", "shareThemeWithWebsites",
+        "perfRecording", "opaqueWindowWhenSidebarHidden", "powerSavingMode", "powerSavingOnBatteryOnly", "powerSavingLowBatteryOnly", "pullRequestPreviews", "recentPagesPreviews", "reopenClosedTabCurrentSpaceOnly", "reopenClosedTabKeepsSelection", "restoreWindows", "searchEngine", "searchSuggestions", "shareThemeWithWebsites",
         "sharedFavorites", "showSpaceHeaderOnSingleSpace", "showStatusBar", "showToolbar", "soundEffects", "splitMiddleClickAddsPane", "splitMorePanes", "splitGrid", "splitStacks",
         "startOnNewTab", "tabSleepAfter", "tabSleepOnMemoryPressure", "tabSleepTimerEnabled", "translateWithGoogle", "tidyDownloads",
         "tidyGroupNames", "groupAutoColor", "groupEmoji", "tidyTabTitles", "tidyTabs", "toolbarShowsFullURL", "warnBeforeQuitting", "websiteAppearance",
@@ -202,7 +202,7 @@ public struct UsageStats: Codable, Equatable, Sendable {
     /// its use shows and an unused one can be cleaned up.
     public static let unreportedSettings: Set<String> = [
         "developerHosts", "disabledDefaultDeveloperHosts", "ignoreCacheHosts", "autoPictureInPictureSites", "keepActiveSites", "linkRoutes", "mediaFolders", "mediaHidden",
-        "downloadLocations", "newDocumentApps", "profileAutoArchive", "hasSeenImportPrompt", "introPlayed", "toolbarDefaultMigrated", "newTabButtonDefaultMigrated", "commandBarScopeMigrated", "splitStacksDefaultMigrated", "backgroundTabsBelowCurrentDefaultMigrated",
+        "downloadLocations", "newDocumentApps", "profileAutoArchive", "hasSeenImportPrompt", "introPlayed", "toolbarDefaultMigrated", "arcGradientsRefitted", "newTabButtonDefaultMigrated", "commandBarScopeMigrated", "splitStacksDefaultMigrated", "backgroundTabsBelowCurrentDefaultMigrated",
         "littleWindowOnOptionCommandClickDefaultMigrated",
         "autoArchiveDays", "sendAnonymousData", "shareUsageStats", "askedToShare", "askedToStar", "customBlocklists", "disabledCustomBlocklists", "strictListsVersion",
         "recentGroupColors", "homeHiddenSites", "homePage", "memberName",

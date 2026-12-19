@@ -112,7 +112,7 @@ struct ArcThreeColourTests {
     @Test(.bug("https://github.com/VictorKildahl/cra/issues/1581"))
     func anImportFromBeforeStillFindsItsDots() throws {
         let file = try ArcThemePadTests.sidebarFile()
-        var before = try #require(ArcThemeImport.theme(from: ArcThemePadTests.space("gradientVibrantLight")))
+        var before = ArcThemeImportTests.bakedVibrantLight
         before.colors = ["#F1E58A", "#FBC67D"]
         #expect(ArcThemeImport.pad(for: before, inSidebar: file) == ArcThemePadTests.arcPads[0].pad)
     }

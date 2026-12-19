@@ -1,0 +1,13 @@
+# With Settings ▸ Design ▸ Translucent sidebar on, the one-time re-fit of gradients imported from Arc (arc-gradient-refit)
+# waits: under the glass the re-fitted theme, which follows macOS, would turn a pale sidebar to dark glass on a dark Mac
+# (65/77/76 over black where it was 167/174/173, 19 Dec 2026). The space keeps its stops and the mark stays unset, so
+# the first launch with the glass off does it (AppSettings.refitsArcGradients).
+env CRA_ARC_DIR=${FIXTURES}/ArcThemes
+budget rss=800 stalls50=20
+pace 0.5
+seed sidebar.json {"version":1,"spaceOrder":["A0000000-0000-0000-0000-000000000001"],"spaces":[{"id":"A0000000-0000-0000-0000-000000000001","title":"Sunny","emoji":"☀️","theme":{"colors":["#F1E58A","#FBC67D"],"intensity":0.25217215013901756,"noise":0.35,"appearance":"light","vibrant":true,"accent":"#F8D558"},"favoritesContainerID":"C0000000-0000-0000-0000-000000000011","pinnedContainerID":"C0000000-0000-0000-0000-000000000012","todayContainerID":"C0000000-0000-0000-0000-000000000013","createdAt":"2026-11-06T08:00:00Z"}],"items":[{"id":"C0000000-0000-0000-0000-000000000011","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"favorites":{"spaceID":"A0000000-0000-0000-0000-000000000001"}}}}},{"id":"C0000000-0000-0000-0000-000000000012","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"pinned":{"spaceID":"A0000000-0000-0000-0000-000000000001"}}}}},{"id":"C0000000-0000-0000-0000-000000000013","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"today":{"spaceID":"A0000000-0000-0000-0000-000000000001"}}}}}]}
+seed settings.json {"hasSeenImportPrompt": true, "toolbarDefaultMigrated": true, "translucentSidebar": true}
+wait 3
+expect-log sidebar backdrop: .*glass
+reject-log arc gradient re-fitted
+reject-log fault:
