@@ -89,8 +89,10 @@ jobs:
           path: vendor/sparkle
           key: sparkle-${{ hashFiles('scripts/fetch-sparkle.sh') }}
 
+      # Once more when they fail: a harness that reads an animation between two frames ("Floating sidebar", the fade
+      # after a settle) failed on a busy runner on code it had passed 35 minutes before, and nobody watches this run.
       - name: Tests
-        run: scripts/test.sh
+        run: scripts/test.sh || scripts/test.sh
 
       # Without a Google API key of the fork's own, Safe Browsing's lists never download (docs/release.md).
       - name: Build
