@@ -22,8 +22,10 @@ struct ArcThemePadTests {
         let (name, pad) = Self.arcPads[i]
         #expect(ArcThemeImport.pad(from: Self.space(name)) == pad)
         let imported = try #require(ArcThemeImport.theme(from: Self.space(name)))
-        #expect(imported.pad != pad, "the imported stops are not Arc's dots")
-        #expect(imported.key == nil, "the space is drawn as imported, not as an editor theme")
+        // The see-through light gradient is imported as the dots themselves; the Auto pair is still baked stops.
+        let asDots = name == "gradientVibrantLight"
+        #expect((imported.pad == pad) == asDots, "the imported stops are not Arc's dots")
+        #expect((imported.key == pad.key) == asDots && (imported.key == nil) != asDots)
     }
 
     /// A click on a dot only takes it, as in Arc's editor: the colours move once the pointer does. On the imported
@@ -87,7 +89,7 @@ struct ArcThemePadTests {
     @Test(.bug("https://github.com/VictorKildahl/cra/issues/1330"))
     func editorFindsTheDotsInArcsFile() throws {
         let file = try Self.sidebarFile()
-        var saved = try #require(ArcThemeImport.theme(from: Self.space("gradientVibrantLight")))
+        var saved = ArcThemeImportTests.bakedVibrantLight
         saved.intensity = 0.8
         saved.texture = .sand
         #expect(ArcThemeImport.pad(for: saved, inSidebar: file) == Self.arcPads[0].pad)

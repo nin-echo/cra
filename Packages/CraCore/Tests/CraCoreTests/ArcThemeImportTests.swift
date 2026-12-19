@@ -40,11 +40,59 @@ struct ArcThemeImportTests {
     /// Fitted to Arc's rendering in 0.1.23; a change here changes how imported spaces look. This space has three
     /// colours: until #1581 its salmon overlay was baked into the second stop (#FBC67D); now the base keeps its own
     /// two stops and the overlay comes over as the third colour, drawn over them from the top down as Arc does.
+    /// The stops Cra baked out of this space until the re-fit to Arc 1.178.2 (19 Dec 2026): what a sidebar saved
+    /// before then holds, and what `refitted` and `pad(for:inSidebar:)` still recognise.
+    static let bakedVibrantLight = SpaceTheme(colors: ["#F1E58A", "#E5E579", "#FF9185"], intensity: 0.25217215013901756, noise: 0.35,
+                                              appearance: "light", vibrant: true, accent: "#F8D558")
+
+    /// A see-through light gradient comes over as Arc's own dots, drawn as Cra's editor draws them: the colours as
+    /// they are over the material, the third one still Arc's overlay (#1581). Baked stops drew 185/208/208 where Arc
+    /// 1.178.2 on macOS 27.4 draws 123/145/144; the dots draw 125/146/143.
     @Test(.bug("https://github.com/VictorKildahl/cra/issues/1581"))
     func vibrantLightGradient() throws {
         let theme = try #require(Self.theme("gradientVibrantLight"))
-        #expect(theme == SpaceTheme(colors: ["#F1E58A", "#E5E579", "#FF9185"], intensity: 0.25217215013901756, noise: 0.35,
-                                    appearance: "light", vibrant: true, accent: "#F8D558"))
+        let dots = ["#F8D558", "#A4F454", "#FF7567"]
+        #expect(theme == SpaceThemeVariants.theme(key: dots, intensity: 0.25217215013901756, noise: 0.35, appearance: "auto",
+                                                  wheel: .analogous))
+        #expect(theme.colors == dots && theme.key == dots && theme.drawnOverMaterial)
+        #expect(SpaceGradient.layers(theme.colors).overlay == "#FF7567")
+    }
+
+    /// Its colours and its dark text stay whatever macOS shows; only the material under them follows macOS, as in Arc,
+    /// whose appearance is one for the whole browser (#700). #171's worry was colours swapped for a derived half.
+    @Test(.bug("https://github.com/VictorKildahl/cra/issues/171"), arguments: [false, true])
+    func vibrantLightGradientKeepsItsColoursAndText(systemDark: Bool) throws {
+        let theme = try #require(ArcThemeImport.theme(from: Self.withoutAppearanceKey(Self.spaces["gradientVibrantLight"]!)))
+        let shown = theme.resolved(systemDark: systemDark)
+        #expect(shown.colors == ["#F8D558", "#A4F454", "#FF7567"] && !shown.isDark)
+        #expect(shown.usesLightMaterial(systemDark: systemDark) == !systemDark)
+    }
+
+    /// A space imported with the baked stops becomes the dots once (SidebarStore, at load), with the sliders and the
+    /// texture it has now, from either bake. Nothing else is touched: a theme with its pad, a dark or one-colour one,
+    /// an Auto pair, colours no Arc space has, or no Arc file.
+    @Test func bakedGradientsAreRefittedFromArcsFile() throws {
+        let file = try ArcThemePadTests.sidebarFile()
+        var saved = Self.bakedVibrantLight
+        saved.intensity = 0.8
+        saved.texture = .sand
+        var want = SpaceThemeVariants.theme(key: ["#F8D558", "#A4F454", "#FF7567"], intensity: 0.8, noise: saved.noise,
+                                            appearance: "auto", wheel: .analogous)
+        want.texture = .sand
+        #expect(ArcThemeImport.refitted(saved, inSidebar: file) == want)
+        var before1581 = saved
+        before1581.colors = ["#F1E58A", "#FBC67D"]
+        #expect(ArcThemeImport.refitted(before1581, inSidebar: file) == want)
+
+        #expect(ArcThemeImport.refitted(want, inSidebar: file) == nil, "already the dots")
+        var other = saved
+        other.colors = ["#123456", "#654321"]
+        #expect(ArcThemeImport.refitted(other, inSidebar: file) == nil)
+        for name in ["solidBlueDark", "gradientAppearanceBasedDark"] {
+            let theme = try #require(Self.theme(name))
+            #expect(!ArcThemeImport.isBakedGradient(theme) && ArcThemeImport.refitted(theme, inSidebar: file) == nil, "\(name)")
+        }
+        #expect(ArcThemeImport.isBakedGradient(saved) && ArcThemeImport.refitted(saved, inSidebar: Data("{}".utf8)) == nil)
     }
 
     /// Arc's Auto theme keeps both halves and follows macOS (#155; until 0.1.28 only the dark half came over).
@@ -59,7 +107,7 @@ struct ArcThemeImportTests {
 
     /// Arc's `single` theme never follows macOS: one without `contentOverBackgroundAppearance` takes
     /// the side its colours suit instead of Auto, so it is never swapped for a derived half (#171).
-    @Test(.bug("https://github.com/VictorKildahl/cra/issues/171"), arguments: [("solidRedDark", "dark"), ("solidWhiteLight", "light"), ("gradientVibrantLight", "light")])
+    @Test(.bug("https://github.com/VictorKildahl/cra/issues/171"), arguments: [("solidRedDark", "dark"), ("solidWhiteLight", "light")])
     func singleWithoutAppearanceKeepsItsSide(name: String, appearance: String) throws {
         let theme = try #require(ArcThemeImport.theme(from: Self.withoutAppearanceKey(Self.spaces[name]!)))
         #expect(theme.appearance == appearance && !theme.followsSystem)
@@ -576,8 +624,8 @@ struct SpaceThemeAppearanceTests {
         guard appearance == "light" else { return }
         let picked = SpaceThemeVariants.theme(key: ["#6cbad9", "#7F7EDC"], intensity: 0.8, noise: 0, appearance: "light")
         #expect(picked.colors == ["#6CBAD9", "#7F7EDC"], "the pad's colours are saved and drawn as picked (#392)")
-        let arc = try #require(ArcThemeImportTests.theme("gradientVibrantLight"))
-        #expect(arc.vibrant && !arc.drawnOverMaterial, "an imported vibrant theme keeps its own drawing")
+        let arc = ArcThemeImportTests.bakedVibrantLight
+        #expect(arc.vibrant && !arc.drawnOverMaterial, "a vibrant theme imported as baked stops keeps its own drawing")
     }
 
     /// Light and Dark keep every swatch as it is, as Arc does with its appearance set either way

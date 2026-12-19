@@ -144,6 +144,23 @@ struct SidebarBackdropTests {
     /// its sidebar came out lighter than Arc's and passed half as much again of the desktop (#876, "even with the
     /// slider all the way up it still appears semi-translucent"). Arc's doesn't go opaque either: 23/255 between a white
     /// and a black backdrop at full intensity.
+    /// On macOS 27 Arc doesn't: Arc 1.178.2 on macOS 27.4 Dark (19 Dec 2026) drew navy #26456B at 0.8 as 52/66/89 over
+    /// black and 100/115/138 over white, which is the 63 + 0.53 · backdrop material; the darker one gives 43/57/79 and
+    /// 74/88/110, a darker and flatter sidebar than Arc's.
+    @Test func activeOneColourOnMacOS27KeepsTheLighterMaterial() {
+        func active(macOSMajor: Int) -> SidebarBackdrop {
+            SidebarBackdrop.resolve(solid: true, active: true, fullscreen: false, reduceTransparency: false, tintAvailable: true,
+                                    vibrant: vibrant, oneColour: true, macOSDark: true, macOSMajor: macOSMajor)
+        }
+        #expect(active(macOSMajor: 26) == SidebarBackdrop.solidActiveDarkOneColour)
+        #expect(active(macOSMajor: 27) == SidebarBackdrop.solidActive && active(macOSMajor: 28) == SidebarBackdrop.solidActive)
+        let alpha = SpaceTheme.solidAlpha(intensity: 0.8)
+        for (navy, overBlack, overWhite) in [(38.0, 52.0, 100.0), (69.0, 66.0, 115.0), (107.0, 89.0, 138.0)] {
+            #expect(abs(alpha * navy + (1 - alpha) * material(active(macOSMajor: 27), over: 0) - overBlack) < 7)
+            #expect(abs(alpha * navy + (1 - alpha) * material(active(macOSMajor: 27), over: 255) - overWhite) < 7)
+        }
+    }
+
     @Test(.bug("https://github.com/VictorKildahl/cra/issues/876"))
     func activeOneColourOnMacOSDarkUsesTheDarkMaterial() {
         func active(macOSDark: Bool, oneColour: Bool = true, lightMaterial: Bool = false) -> SidebarBackdrop {

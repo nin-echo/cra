@@ -110,6 +110,8 @@ extension MainWindowController {
             shownFloatingSidebarOutline = store.settings.floatingSidebarOutline
             floatingSidebar?.refreshBackdrop()
         }
+        // Settings ▸ System ▸ "Opaque window while the sidebar is hidden": the shell draws its backdrop again when it changes.
+        shell.opaqueWhenSidebarHidden = store.settings.opaqueWindowWhenSidebarHidden
         // Settings ▸ Tabs ▸ "Sidebar player" (#1317): the window's player shows its cards, or none.
         if sidebarUI.nowPlaying.playerOn != store.settings.sidebarPlayer { sidebarUI.nowPlaying.playerOn = store.settings.sidebarPlayer }
         if SidebarDensitySetting.current != store.settings.tabSize {

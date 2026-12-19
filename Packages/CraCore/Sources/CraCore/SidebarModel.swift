@@ -674,6 +674,10 @@ public struct AppSettings: Codable, Equatable {
     /// Cra 0.1.0 saved `showToolbar` as on for everyone; settings without this mark
     /// take the toolbar from Arc's own preference once (off without Arc).
     public var toolbarDefaultMigrated: Bool = true
+    /// Spaces an older Cra imported from Arc were looked at once for gradients saved as baked stops, which become
+    /// Arc's own dots (ArcThemeImport.refitted). Settings without this mark do that at the next launch; Arc's file is
+    /// read only then.
+    public var arcGradientsRefitted: Bool = true
     /// Arc's "Show Full URL" on the toolbar address's menu (toolbarShowFullURLsEnabledPreference):
     /// the normal bar shows the host and the dimmer path. Off like Arc, which shows the host only.
     public var toolbarShowsFullURL: Bool = false
@@ -909,6 +913,11 @@ public struct AppSettings: Codable, Equatable {
     /// With `powerSavingOnBatteryOnly` on: only while the battery is at 20% or lower (Power saving mode "At 20% battery",
     /// Arc's Battery Saver threshold, #1483).
     public var powerSavingLowBatteryOnly: Bool = false
+    /// Not in Arc: Settings ▸ System ▸ "Opaque window while the sidebar is hidden". With the sidebar away and a page in
+    /// every card the window draws its flat fill and is opaque, so macOS stops blending it with what is behind it at
+    /// every frame (WindowOpacity.flatBackdrop). On by default: with the sidebar away the flat fill and the blur look
+    /// nearly alike in the margins, and pages reach the screen with fewer frames lost. Off, the margins keep Arc's blur.
+    public var opaqueWindowWhenSidebarHidden: Bool = true
     /// GitHub #231, not in Arc (Arc quits on ⌘Q): ⌘Q puts the pages away and Cra stays in the menu
     /// bar, so ⌥⌘N opens a Little Window without a launch. Off, ⌘Q quits as in Arc (MenuBarMode).
     public var keepInMenuBar: Bool = false
@@ -1358,6 +1367,11 @@ public struct AppSettings: Codable, Equatable {
     }
     /// Settings saved without `toolbarDefaultMigrated` take the toolbar from Arc's View ▸
     /// Show Toolbar (nil without Arc: off), once. Arc's preference is read only then.
+    /// Whether this launch re-fits the gradients imported from Arc (`arcGradientsRefitted`). Not under the translucent
+    /// sidebar: there a space's Light or Dark picks pale or dark glass (SidebarGlass.isDark), and the re-fitted theme
+    /// follows macOS, so a pale sidebar would turn to dark glass on a dark Mac. It waits for a launch with the glass off.
+    public var refitsArcGradients: Bool { !arcGradientsRefitted && !translucentSidebar }
+
     public mutating func migrateToolbarDefault(arcShowsToolbar: @autoclosure () -> Bool?) {
         guard !toolbarDefaultMigrated else { return }
         showToolbar = arcShowsToolbar() ?? false
@@ -1500,6 +1514,7 @@ extension AppSettings {
         showStatusBar = try c.decodeIfPresent(Bool.self, forKey: .showStatusBar) ?? true
         // Without the mark, `showToolbar` waits for migrateToolbarDefault(arcShowsToolbar:).
         toolbarDefaultMigrated = try c.decodeIfPresent(Bool.self, forKey: .toolbarDefaultMigrated) == true
+        arcGradientsRefitted = try c.decodeIfPresent(Bool.self, forKey: .arcGradientsRefitted) == true
         if toolbarDefaultMigrated {
             showToolbar = try c.decodeIfPresent(Bool.self, forKey: .showToolbar) ?? false
         }
@@ -1590,6 +1605,7 @@ extension AppSettings {
         powerSavingMode = try c.decodeIfPresent(Bool.self, forKey: .powerSavingMode) ?? false
         powerSavingOnBatteryOnly = try c.decodeIfPresent(Bool.self, forKey: .powerSavingOnBatteryOnly) ?? false
         powerSavingLowBatteryOnly = try c.decodeIfPresent(Bool.self, forKey: .powerSavingLowBatteryOnly) ?? false
+        opaqueWindowWhenSidebarHidden = try c.decodeIfPresent(Bool.self, forKey: .opaqueWindowWhenSidebarHidden) ?? true
         keepInMenuBar = try c.decodeIfPresent(Bool.self, forKey: .keepInMenuBar) ?? false
         autoArchiveEnabled = try c.decodeIfPresent(Bool.self, forKey: .autoArchiveEnabled) ?? true
         autoArchiveToast = (try? c.decodeIfPresent(Bool.self, forKey: .autoArchiveToast)) ?? true
