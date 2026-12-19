@@ -147,6 +147,9 @@ extension AskOnPageService {
     }
 
     func refresh() {
+        // Nothing asked, nothing to clear: every state here is set after `context` and goes with it. A window calls
+        // this at each of its refreshes, and `available` asks FoundationModels (about a millisecond each time).
+        guard context != nil else { return }
         if !enabled() || !available() || context.map({ !browsers.isCurrentAskOnPage($0) }) == true { clear() }
     }
 
