@@ -1397,7 +1397,7 @@ final class FloatingSidebarController {
     private func usesNativeLightBacking(_ pal: SpacePalette) -> Bool {
         pal.vibrant && !pal.glass
             && !SidebarBackdrop.floatingMaterialDark(paletteDark: pal.isDark, overMaterial: pal.solid,
-                                                     lightMaterial: pal.lightMaterial)
+                                                     lightMaterial: pal.lightMaterial, macOSDark: pal.macOSDark)
     }
 
     private func calibratedGround(_ pal: SpacePalette) -> SidebarBackdrop? {
@@ -1442,10 +1442,11 @@ final class FloatingSidebarController {
         let preparedLight = !pal.glass && !reduce ? lightSwipeMaterial : nil
         let material = preparedLight ?? mix?.base ?? pal
         let docked = shadeSwipe ?? mixedGround ?? (preparedLight == nil ? renderedGround(pal) : nil)
-        let dark = SidebarBackdrop.floatingMaterialDark(paletteDark: material.isDark, overMaterial: material.solid, lightMaterial: material.lightMaterial)
+        let dark = SidebarBackdrop.floatingMaterialDark(paletteDark: material.isDark, overMaterial: material.solid,
+                                                        lightMaterial: material.lightMaterial, macOSDark: material.macOSDark)
         let glassOverPage = material.glass && !reduce
         let amount = glassOverPage ? Self.glassLift(dark: dark)
-            : SidebarBackdrop.floatingLift(dark: dark, reduceTransparency: reduce, lift: t.liftActive)
+            : SidebarBackdrop.floatingLift(dark: dark, reduceTransparency: reduce, lift: t.liftActive, macOSDark: material.macOSDark)
         let groundsMix = mix != nil || uncalibratedSwipe
         // A non-vibrant tint doesn't have a live material to blend with: its alpha exposes
         // the whole captured ground, just as on direct opening. Never add a second opaque
@@ -1478,7 +1479,8 @@ final class FloatingSidebarController {
         lift.layer?.backgroundColor = NSColor(white: 1, alpha: amount).cgColor
         // Arc's outline just inside the dark panel's edge (#1219). A layer's border draws over its sublayers, so it
         // stays on top of the material, the lift and the theme, and follows the rounded corners.
-        let edgeDark = SidebarBackdrop.floatingMaterialDark(paletteDark: pal.isDark, overMaterial: pal.solid, lightMaterial: pal.lightMaterial)
+        let edgeDark = SidebarBackdrop.floatingMaterialDark(paletteDark: pal.isDark, overMaterial: pal.solid,
+                                                            lightMaterial: pal.lightMaterial, macOSDark: pal.macOSDark)
         let edge = SidebarBackdrop.floatingEdgeAlpha(dark: edgeDark, enabled: outline())
         slider.layer?.borderWidth = edge > 0 ? SidebarBackdrop.floatingEdgeWidth : 0
         slider.layer?.borderColor = NSColor(white: edgeWhite, alpha: edge).cgColor
