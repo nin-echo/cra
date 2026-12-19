@@ -335,9 +335,21 @@ final class CommandBarView: NSView {
         // Arc 1.172.1 live: the badge is the space's backgroundExtra, its glyph (148,146,140) on a gold space.
         let tones = self.tones(dark: dark)
         info.layer?.backgroundColor = Self.ink(tones.badge).cgColor
-        info.contentTintColor = dark ? NSColor.white.withAlphaComponent(0.55) : NSColor.labelColor.withAlphaComponent(0.55)
-        border.strokeColor = NSColor.labelColor.withAlphaComponent(dark ? 0.12 : 0.08).cgColor
-        divider.layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.08).cgColor
+        info.contentTintColor = NSColor.labelColor.withAlphaComponent(CommandBarInks.infoGlyph(dark: dark))
+        // Arc's light bar lifts the ⓘ's white disc off its (250,249,249) panel with a soft shadow (CommandBarInks).
+        // Through the view's own shadow: AppKit keeps an image view's layer shadow to itself.
+        let lift = CommandBarInks.infoShadow(dark: dark)
+        if lift.opacity > 0 {
+            let shadow = NSShadow()
+            shadow.shadowColor = NSColor.black.withAlphaComponent(lift.opacity)
+            shadow.shadowBlurRadius = lift.radius
+            shadow.shadowOffset = NSSize(width: 0, height: -lift.drop)
+            info.shadow = shadow
+        } else {
+            info.shadow = nil
+        }
+        border.strokeColor = NSColor.labelColor.withAlphaComponent(CommandBarInks.edge(dark: dark)).cgColor
+        divider.layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(CommandBarInks.divider(dark: dark)).cgColor
         // The card's bar is Little Arc's own: opaque, a light hairline round it, a ✕ tile (Arc 1.172.1, #337).
         material.isHidden = card != nil
         closeTile.isHidden = card == nil && !closable
@@ -444,7 +456,7 @@ final class CommandBarView: NSView {
         } else {
             leadingIcon.imageScaling = .scaleNone
             if case .symbol(let name) = glyph { leadingIcon.image = SidebarSymbols.addressImage(name, size: 12) }
-            leadingIcon.contentTintColor = NSColor.labelColor.withAlphaComponent(0.85)
+            leadingIcon.contentTintColor = NSColor.labelColor.withAlphaComponent(CommandBarInks.magnifier(dark: dark))
             leadingIcon.layer?.masksToBounds = false
             leadingIcon.frame.size = NSSize(width: 22, height: 22)
         }
@@ -549,7 +561,7 @@ final class CommandBarView: NSView {
         }
         if !info.isHidden {
             // Arc: a 24 pt circle 21 pt from the edge (in a card, 8 pt before the ✕).
-            info.frame = NSRect(x: end - 21 - 24, y: mid - 12, width: 24, height: 24)
+            info.frame = NSRect(x: end - CommandBarInks.infoTrailing(dark: dark) - 24, y: mid - 12, width: 24, height: 24)
             right = info.frame.minX - 14
         }
         if !keycap.isHidden {
@@ -603,7 +615,8 @@ final class CommandBarView: NSView {
             // Arc: a hairline the panel's whole width under the bar's row.
             divider.frame = NSRect(x: 0, y: fh - 0.5, width: b.width, height: 0.5)
         } else {
-            divider.frame = NSRect(x: 16, y: fh, width: max(0, b.width - 32), height: 1)
+            let inset = CommandBarInks.dividerInset(dark: dark)
+            divider.frame = NSRect(x: inset, y: fh, width: max(0, b.width - 2 * inset), height: CommandBarInks.dividerHeight(dark: dark))
         }
         // The rows' clip spans the rows in view; each row sits at its place in the whole list, offset by the
         // first one in view. A step that scrolls moves them a whole row at once, as Arc's list does (#1236): a
@@ -1003,8 +1016,8 @@ final class CommandBarRowView: NSView {
         layer?.backgroundColor = (selected ? highlight : .clear).cgColor
         // Selection changes all foregrounds too, including when reusable rows keep their content.
         // Arc 1.172.1 live (dark): titles (214,214,214), "Switch to Tab" and URLs (117,117,117), white when selected.
-        let ink: NSColor = selected ? .white : (dark ? NSColor(white: 0.84, alpha: 1) : NSColor.black.withAlphaComponent(0.85))
-        let secondaryInk = selected ? NSColor.white.withAlphaComponent(0.85) : (dark ? NSColor(white: 0.46, alpha: 1) : NSColor.black.withAlphaComponent(0.40))
+        let ink: NSColor = selected ? .white : (dark ? NSColor(white: 0.84, alpha: 1) : NSColor.black.withAlphaComponent(CommandBarInks.lightTitle))
+        let secondaryInk = selected ? NSColor.white.withAlphaComponent(0.85) : (dark ? NSColor(white: 0.46, alpha: 1) : NSColor.black.withAlphaComponent(CommandBarInks.lightTrailing))
         if let image {
             icon.isHidden = false
             emoji.isHidden = true
