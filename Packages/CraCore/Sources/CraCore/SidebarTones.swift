@@ -38,9 +38,12 @@ public enum SidebarTones {
     /// in the background, which read faint on a selected row (#1790). Proposed: black 0.59, the tone the same glyphs
     /// take with Arc in front. Measured since on a light Arc row (Arc 1.178.2, 19 Dec 2026, the owner's 2x capture of a
     /// hovered tab beside Cra's): Arc's ✕ reads (76,67,66) on its (175,159,154) hover fill, 0.57 of the way to black,
-    /// where Cra's at 0.59 read (57,49,47) on (172,149,144), 0.67. So the ✕ is black 0.50; the speaker was not in it.
+    /// where Cra's at 0.59 read (57,49,47) on (172,149,144), 0.67, in a capture of the owner's with the pointer on the row.
+    /// Captured from a test copy with the pointer held on a row (20 Dec 2026), Cra's ✕ reads what it is given: at 0.50,
+    /// (75,81,81) on (151,165,165), 0.50, with 248 px of ink where Arc's has 256. So the ✕ is Arc's 0.57; the speaker was
+    /// not in either capture.
     public static func rowGlyph(dark: Bool, close: Bool) -> Tone {
-        dark ? Tone(white: true, alpha: close ? 0.6 : 0.55) : Tone(white: false, alpha: close ? 0.50 : 0.59)
+        dark ? Tone(white: true, alpha: close ? 0.6 : 0.55) : Tone(white: false, alpha: close ? 0.57 : 0.59)
     }
 
     /// ↓ Clear on the line above Today at rest, its arrow and its word. Arc 1.176.0: about white 0.29 over a dark space's

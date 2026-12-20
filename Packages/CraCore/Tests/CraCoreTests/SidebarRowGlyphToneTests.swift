@@ -6,8 +6,8 @@ struct SidebarRowGlyphToneTests {
     @Test(.bug("https://github.com/VictorKildahl/cra/issues/1790"))
     func lightRowsAreNoLongerTheBackgroundTone() {
         // Cra drew them at black 0.26, Arc's tone for a window in the background.
-        // The ✕ at 0.50 since Arc's was read on a light row: 0.57 of the way to black where 0.59 read 0.67.
-        #expect(SidebarTones.rowGlyph(dark: false, close: true) == .init(white: false, alpha: 0.50))
+        // The ✕ is Arc's, read on a light row: 0.57 of the way to black. At 0.50 Cra's read 0.50 on the screen.
+        #expect(SidebarTones.rowGlyph(dark: false, close: true) == .init(white: false, alpha: 0.57))
         #expect(SidebarTones.rowGlyph(dark: false, close: false) == .init(white: false, alpha: 0.59))
     }
 

@@ -9,14 +9,14 @@ struct TabGroupHeaderTests {
 
     /// The group, whether it is open, Open folders on cards; what its header shows and offers.
     static let headerCases: [(TabGroupCards.Group, Bool, Bool, Header)] = [
-        // Arc: a folder's glyph and medium name, its tab count under the pointer while closed, three dots in the glyph
+        // Arc: a folder's glyph and semibold name, its tab count under the pointer while closed, three dots in the glyph
         // while it keeps a tab in sight; a live folder has its refresh button there instead; a Tidy Tabs group is a
         // semibold name with Create Folder and ✕.
-        (.folder, true, false, Header(icon: true, semibold: false, chevron: nil, countOnHover: true, createFolder: false, close: false,
+        (.folder, true, false, Header(icon: true, semibold: true, chevron: nil, countOnHover: true, createFolder: false, close: false,
                                       peekDots: true, boxOnHover: false)),
-        (.folder, false, false, Header(icon: true, semibold: false, chevron: nil, countOnHover: true, createFolder: false, close: false,
+        (.folder, false, false, Header(icon: true, semibold: true, chevron: nil, countOnHover: true, createFolder: false, close: false,
                                        peekDots: true, boxOnHover: false)),
-        (.liveFolder, true, false, Header(icon: true, semibold: false, chevron: nil, countOnHover: false, createFolder: false, close: false,
+        (.liveFolder, true, false, Header(icon: true, semibold: true, chevron: nil, countOnHover: false, createFolder: false, close: false,
                                           peekDots: true, boxOnHover: false)),
         (.tidyTabs, true, false, Header(icon: false, semibold: true, chevron: nil, countOnHover: false, createFolder: true, close: true,
                                         peekDots: false, boxOnHover: false)),
@@ -41,9 +41,9 @@ struct TabGroupHeaderTests {
     /// pointer, as Dia's group header does, on cards and off (Discussion #1104, barad1tos). The ✕ takes the place of a
     /// closed folder's tab count; everything else is a folder's.
     static let linkGroupCases: [(Bool, Bool, Header)] = [
-        (true, false, Header(icon: true, semibold: false, chevron: nil, countOnHover: false, createFolder: false, close: true,
+        (true, false, Header(icon: true, semibold: true, chevron: nil, countOnHover: false, createFolder: false, close: true,
                              peekDots: true, boxOnHover: false)),
-        (false, false, Header(icon: true, semibold: false, chevron: nil, countOnHover: false, createFolder: false, close: true,
+        (false, false, Header(icon: true, semibold: true, chevron: nil, countOnHover: false, createFolder: false, close: true,
                               peekDots: true, boxOnHover: false)),
         (true, true, Header(icon: true, semibold: true, chevron: .open, countOnHover: false, createFolder: false, close: true,
                             peekDots: false, boxOnHover: false)),

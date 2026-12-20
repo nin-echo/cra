@@ -1,3 +1,3 @@
 #1493  Packages/CraCore/Tests/CraCoreTests/FolderPeekTests.swift::closeThisFolderClosesEveryOpenTabInside  c249b356da95
 #1493  Packages/CraCore/Tests/CraCoreTests/TabGroupHeaderTests.swift::aClosedFolderWithTabsInSightOffersArcsMinus  e94c35bbc58e
-#1493  Tests/Scenarios/folder-close-this-folder.scenario  bc948f787980
+#1493  Tests/Scenarios/folder-close-this-folder.scenario  73cf3b05a9fa
