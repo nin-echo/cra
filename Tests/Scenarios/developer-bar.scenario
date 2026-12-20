@@ -7,6 +7,8 @@
 budget rss=600 stalls50=6   # turning developer mode on or off stalls 130–650 ms (a reload)
 port 47124
 cra://debug?windowSize=1280x800
+# The bar is the dark one on macOS Dark and the light one on Light (DeveloperBarTones): the snapshot is the light one's.
+cra://debug?systemAppearance=light
 cra://open?url=${PAGE}?n=devbar
 wait 3
 cra://action/toggleDeveloperMode
