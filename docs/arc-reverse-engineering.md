@@ -6880,9 +6880,12 @@ The owner's captures of Arc in front against a test copy of Cra captured as a sc
     on a light one of (250,251,251): white at 0.17, and the space's darkest shade at 0.18
     (`DeveloperBarTones.divider`). Cra's were 14 pt of the space's accent, (73,136,132) on the dark bar.
 - The traffic lights on the screen: Cra's muted discs match Arc's in both the docked and the floating sidebar. The
-  pointer over them was checked with a mouse-moved event sent to the window (`cra://debug?windowButtons=&lightsHover=`),
-  which a tracking area on the title bar's view hears; a pointer warped there sends none, and no physical mouse was
-  moved over them.
+  pointer over them did nothing in the first build that had them (202612200858): their tracking area was on the title
+  bar's view, installed and enabled, and heard nothing in Cra's window. It is now on the window's frame, where
+  AppKit's own for the lights is, and the pointer's moves over the window say where it is as well
+  (`MutedWindowLights`). Checked with the pointer put on the lights and a mouse-moved event through the app
+  (`cra://debug?windowButtons=&lightsHover=1` in a copy in front): the three come back in colour with their symbols.
+  A pointer warped there sends no event, and an event sent to a window does not reach its tracking areas in Cra.
 - Not copied: Arc's own drawings in the dock (its terminal tile, its campfire).
 
 ## The floating sidebar on macOS Light (Arc 1.178.2, macOS 27.4 Light, 19 Dec 2026)

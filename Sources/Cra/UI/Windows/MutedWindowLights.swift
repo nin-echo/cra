@@ -41,12 +41,31 @@ final class MutedWindowLights: NSResponder {
     /// Brings the window's lights to their look. Cheap, and called whenever they were placed or may have been redrawn.
     static func sync(_ window: NSWindow) { of(window).sync() }
 
-    /// Scenarios (cra://debug?windowButtons=&lightsHover=): the pointer over the lights, or away again.
+    /// Scenarios (cra://debug?windowButtons=&lightsHover=): the pointer over the lights, or away again. A copy that takes
+    /// pointer events (a capture in front) gets a mouse-moved event, as the mouse sends, so a window that hears nothing
+    /// leaves the lights as they were; a scenario's copy drops such events (PointerHover.ignoresPointer) and has the
+    /// state set, with `area=` in the readout for where the area is.
     static func debugHover(_ window: NSWindow, _ over: Bool) {
         let lights = of(window)
-        lights.pointerOver = over
-        lights.scenarioPointer = over
         lights.sync()
+        lights.scenarioPointer = over
+        if !PointerHover.ignoresPointer, let host = lights.areaHost, let rect = lights.area?.rect,
+           let moved = NSEvent.mouseEvent(with: .mouseMoved, location: host.convert(NSPoint(x: rect.midX, y: over ? rect.midY : rect.maxY + 4), to: nil),
+                                          modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                                          context: nil, eventNumber: 0, clickCount: 0, pressure: 0) {
+            NSApp.sendEvent(moved)
+        } else {
+            lights.pointerOver = over
+        }
+        lights.sync()
+    }
+
+    /// `frame` when the hover area is the window frame's and covers the lights' row, `off` otherwise.
+    static func areaReadout(_ window: NSWindow) -> String {
+        let lights = of(window)
+        guard let host = window.contentView?.superview, let area = lights.area, lights.areaHost === host, host.trackingAreas.contains(area),
+              let row = row(lights.buttons, in: host), area.rect.insetBy(dx: -1, dy: -1).contains(row) else { return "off" }
+        return "frame"
     }
 
     /// `muted`, `shown`, or `system` where AppKit draws the buttons itself (before macOS 26).
@@ -59,9 +78,26 @@ final class MutedWindowLights: NSResponder {
 
     private static func of(_ window: NSWindow) -> MutedWindowLights {
         if let lights = objc_getAssociatedObject(window, &key) as? MutedWindowLights { return lights }
+        watchMoves()
         let lights = MutedWindowLights(window)
         objc_setAssociatedObject(window, &key, lights, .OBJC_ASSOCIATION_RETAIN_NONATOMIC)
         return lights
+    }
+
+    /// The pointer's moves over Cra's windows also say whether it is over a window's lights. The tracking area alone
+    /// was not enough: in build 202612200858 it was on the title bar's view, installed and enabled, and the lights
+    /// stayed grey under the pointer, where a mouse-moved event reaches every window of Cra in use.
+    private static var moves: Any?
+    private static func watchMoves() {
+        guard moves == nil else { return }
+        moves = NSEvent.addLocalMonitorForEvents(matching: .mouseMoved) { event in
+            MainActor.assumeIsolated {
+                if let window = event.window, let lights = objc_getAssociatedObject(window, &key) as? MutedWindowLights {
+                    lights.pointerMoved(to: event.locationInWindow)
+                }
+            }
+            return event
+        }
     }
 
     /// The view AppKit draws a button through.
@@ -112,10 +148,12 @@ final class MutedWindowLights: NSResponder {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in self?.sync() }
     }
 
-    /// One tracking area over the three, so the pointer between two of them is still over them.
+    /// One tracking area over the three, so the pointer between two of them is still over them. It is the window frame's,
+    /// as AppKit's own for the lights is (CraWindow.refitLightsHover): one on the title bar's view, where the buttons
+    /// are, was installed and heard nothing in Cra's window, so the lights stayed grey under the pointer (build
+    /// 202612200858).
     private func track(_ buttons: [NSButton]) {
-        guard let host = buttons.first?.superview, buttons.allSatisfy({ $0.superview === host }) else { return }
-        let rect = buttons.reduce(NSRect.null) { $0.union($1.frame) }
+        guard let host = window?.contentView?.superview, let rect = Self.row(buttons, in: host) else { return }
         if let area, areaHost === host {
             guard area.rect != rect || !host.trackingAreas.contains(area) else { return }
             // The lights ride the sidebar's slide (⌘S) and move every frame of it: the area follows once they rest,
@@ -125,14 +163,18 @@ final class MutedWindowLights: NSResponder {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
                 guard let self else { return }
                 self.retrackQueued = false
-                let buttons = self.buttons
-                guard let host = buttons.first?.superview else { return }
-                self.install(buttons.reduce(NSRect.null) { $0.union($1.frame) }, in: host)
+                guard let host = self.window?.contentView?.superview, let rect = Self.row(self.buttons, in: host) else { return }
+                self.install(rect, in: host)
                 self.sync()
             }
             return
         }
         install(rect, in: host)
+    }
+
+    /// The three lights' row in `host`'s coordinates; nil without lights.
+    private static func row(_ buttons: [NSButton], in host: NSView) -> NSRect? {
+        buttons.isEmpty ? nil : buttons.reduce(NSRect.null) { $0.union($1.convert($1.bounds, to: host)) }
     }
 
     private func install(_ rect: NSRect, in host: NSView) {
@@ -147,6 +189,14 @@ final class MutedWindowLights: NSResponder {
         area = new
         areaHost = host
         if !scenarioPointer { pointerOver = inside }
+    }
+
+    private func pointerMoved(to point: NSPoint) {
+        guard let areaHost, let rect = area?.rect else { return }
+        let over = rect.contains(areaHost.convert(point, from: nil))
+        guard over != pointerOver else { return }
+        pointerOver = over
+        sync()
     }
 
     override func mouseEntered(with event: NSEvent) {

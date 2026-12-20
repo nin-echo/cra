@@ -933,7 +933,7 @@ extension AppDelegate {
                 // `&lightsHover=1` puts a pointer there and `0` takes it away.
                 if let over = dict["lightsHover"] { for case let lit? in [w, floating] { MutedWindowLights.debugHover(lit, over == "1") } }
                 CraLog.note("window buttons \(label): main\(i) rest=\(MutedWindowLights.readout(w))"
-                    + " floating=\(floating.map(MutedWindowLights.readout) ?? "-")")
+                    + " floating=\(floating.map(MutedWindowLights.readout) ?? "-") area=\(MutedWindowLights.areaReadout(w))")
             }
         }
         // fullScreenSpaces=<label>: the full-screen Spaces the displays have beyond those at `&baseline=1` (other apps'
