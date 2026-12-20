@@ -15,6 +15,11 @@ public struct DeveloperBarTones: Equatable, Sendable {
     /// The rule along the bar's bottom and the hover behind a glyph, the ink's colour at these strengths.
     public var rule: Double
     public var hover: Double
+    /// The rules between the bar's groups of glyphs, 1 pt wide and `dividerHeight` tall: on the dark bar of (71,105,102)
+    /// Arc's read (99,133,131), white at 0.17; on the light one of (250,251,251) they read (212,223,222), the space's
+    /// darkest shade at 0.18. Cra's were 14 pt of the space's accent at 0.45, (73,136,132) on the dark bar.
+    public var divider: ArcThemeData.Color
+    public static let dividerHeight = 20.0
     public var dark: Bool
 
     /// How far from white the light bar is toward the space's darkest shade.
@@ -34,10 +39,12 @@ public struct DeveloperBarTones: Equatable, Sendable {
             let focus = slots["focus"] ?? ArcThemeData.Color(theme.shadedDark, 0.8075)
             fill = ground.mixed(with: focus.rgb, focus.alpha)
             (ink, stripes, rule, hover) = (0.93, 0.02, 0.1, 0.08)
+            divider = ArcThemeData.Color(.white, 0.17)
         } else {
             fill = RGB.white.mixed(with: theme.shadedDark, Self.lightShade)
             // Its address reads 37–39 and its glyphs 51 on the 248 bar; the rule 225 under the 250 of a stripe.
             (ink, stripes, rule, hover) = (0.84, 0.3, 0.1, 0.05)
+            divider = ArcThemeData.Color(theme.shadedDark, 0.18)
         }
     }
 }

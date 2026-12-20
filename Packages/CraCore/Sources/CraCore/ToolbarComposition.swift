@@ -116,8 +116,9 @@ public struct ToolbarComposition: Equatable, Sendable {
                 translatable: Bool = false, blockedPopups: Bool = false, reader: ReaderButton = .none) {
         // Arc's essential controls only: a split pane that neither has the focus nor the pointer.
         let essentialOnly = inSplit && !focusedPane && !hovered
-        // Never in a split pane or an empty one.
-        let toggles = !inSplit && !sidebarVisible && kind != .emptyPane
+        // Never in a split pane or an empty one, nor in the developer bar: Arc 1.178.2's starts at the site's ⓘ with the
+        // sidebar hidden (the screen, 19 Dec 2026), where Cra's had the toggle before it.
+        let toggles = !inSplit && !sidebarVisible && kind != .emptyPane && kind != .developer
         defer { if toggles, sidebarSide == .right { right.append(.toggleSidebar) } }
         if toggles, sidebarSide == .left { left.append(.toggleSidebar) }
         switch kind {

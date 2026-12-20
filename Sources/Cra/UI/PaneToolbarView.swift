@@ -311,7 +311,7 @@ final class PaneToolbarView: NSView {
             m.fg = ink
             m.fgDim = ink
             m.hairline = base.withAlphaComponent(tones.rule)
-            m.dividerColor = theme.developerSecondaryColor.withAlphaComponent(0.45)
+            m.dividerColor = NSColor(srgbRed: tones.divider.rgb.r, green: tones.divider.rgb.g, blue: tones.divider.rgb.b, alpha: tones.divider.alpha)
             m.selection = theme.developerSecondaryColor.withAlphaComponent(0.6)
             m.hover = base.withAlphaComponent(tones.hover)
             m.stripes = true
@@ -789,21 +789,22 @@ final class PaneToolbarView: NSView {
             v.frame = NSRect(x: rx, y: (h - bh) / 2, width: bw, height: bh)
         }
         if !devGroup.isEmpty {
+            let rule = CGFloat(DeveloperBarTones.dividerHeight)
             // Arc: Inspect, 7 pt, a rule, 8 pt, Extensions; copy, 14 pt, a rule, 13 pt, Capture Window,
             // Capture, 8 pt, a rule, 8 pt, Console (#88, #1295).
             if !trailing.isEmpty {
                 rx -= 8 + 1
-                devTrailingDivider.frame = NSRect(x: rx, y: (h - 14) / 2, width: 1, height: 14)
+                devTrailingDivider.frame = NSRect(x: rx, y: (h - rule) / 2, width: 1, height: rule)
                 rx -= 7
             }
             for v in devGroup.reversed() {
                 if v === devDivider {
                     rx -= 13 + 1
-                    v.frame = NSRect(x: rx, y: (h - 14) / 2, width: 1, height: 14)
+                    v.frame = NSRect(x: rx, y: (h - rule) / 2, width: 1, height: rule)
                     rx -= 14
                 } else if v === devSecondDivider {
                     rx -= 8 + 1
-                    v.frame = NSRect(x: rx, y: (h - 14) / 2, width: 1, height: 14)
+                    v.frame = NSRect(x: rx, y: (h - rule) / 2, width: 1, height: rule)
                     rx -= 8
                 } else {
                     let bw = (v as? ToolbarGlyphButton)?.width ?? 26
@@ -1234,7 +1235,7 @@ final class ToolbarURLButton: NSView, NSTextFieldDelegate {
         region = was
         let red = icon.contentTintColor == NSColor(DeveloperBarAddress.insecureRed)
         let font = label.attributedStringValue.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
-        return "glyph=\(developerGlyph) pt=\(Int(icon.image?.size.height ?? 0)) red=\(red ? 1 : 0) hover=\(hovered) box=\(Int(siteFill.frame.width))x\(Int(siteFill.frame.height)) font=\(Int(font?.pointSize ?? 0)) tip=\"\(tip.text)\""
+        return "glyph=\(developerGlyph) pt=\(Int(icon.image?.size.height ?? 0)) red=\(red ? 1 : 0) hover=\(hovered) box=\(Int(siteFill.frame.width))x\(Int(siteFill.frame.height)) font=\(String(format: "%g", Double(font?.pointSize ?? 0))) tip=\"\(tip.text)\""
     }
 
     /// cra://debug?developerGlyph: the glyph's name, after a click on it.
@@ -1467,7 +1468,7 @@ final class ToolbarURLButton: NSView, NSTextFieldDelegate {
         tip.frame = bounds
         let pad: CGFloat = developer ? 6 : 10
         let iconW = iconWidth
-        let gap: CGFloat = developer ? 12 : 7
+        let gap: CGFloat = developer ? CGFloat(DeveloperBarAddress.glyphToURL) : 7
         icon.frame = NSRect(x: pad, y: 0, width: iconW, height: h)
         // The glyph's own button in developer mode: Arc's 28 pt box round it (#1731).
         siteFill.isHidden = !developer
