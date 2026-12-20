@@ -44,6 +44,7 @@ suite "Virtual display wrapper" python3 Tests/test_virtual_display.py
 suite "Discord release post" python3 Tests/test_discord_release.py
 suite "Discord iPhone release post" python3 Tests/test_discord_release_ios.py
 suite "Notarize dist (#720)" scripts/test-notarize-dist.sh
+suite "A fork's Developer ID setup" scripts/test-mine-developer-id.sh
 suite "Load paths (#720)" scripts/test-load-paths.sh
 suite "Mach-O files (one file call)" scripts/test-macho-files.sh
 suite "Install app (CRA_INSTALL_DIR)" scripts/test-install-app.sh

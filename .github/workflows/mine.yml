@@ -28,6 +28,8 @@ name: Mine
 #            MACOS_SIGN_IDENTITY                                 its name, "Developer ID Application: Name (TEAMID)"
 #            APPLE_API_KEY_P8, APPLE_API_KEY_ID, APPLE_API_ISSUER  an App Store Connect API key, for the notary service,
 #            or APPLE_ID, APPLE_TEAM_ID, APPLE_APP_PASSWORD        the Apple ID with an app-specific password
+#     and for iCloud sync, with the Developer ID: the secret MACOS_PROVISIONING_PROFILE, a Developer ID profile for an
+#     App ID of the owner's with iCloud on, and the variable CRA_BUNDLE_ID, that App ID's bundle identifier
 #            SPARKLE_PRIVATE_KEY                              signs the update (vendor/sparkle/bin/generate_keys)
 #   variable SPARKLE_PUBLIC_KEY                               its public half, written into the app
 #   secret   CRA_GOOGLE_API_KEY (optional)                    the fork's own Safe Browsing key
@@ -154,7 +156,16 @@ jobs:
           CRA_GOOGLE_API_KEY: ${{ secrets.CRA_GOOGLE_API_KEY }}
           # Empty without a Developer ID: build.sh signs ad hoc then, and the self-signed identity goes on below.
           CRA_SIGN_IDENTITY: ${{ env.HAS_DEVELOPER_ID == 'true' && secrets.MACOS_SIGN_IDENTITY || '' }}
-        run: CRA_VERSION="${UPSTREAM#v}" scripts/build.sh
+          # The owner's own App ID and its Developer ID profile, for iCloud sync (docs/release.md, "A fork's own
+          # Developer ID"): Apple grants a container to an App ID in one's own team, and dk.kildahl.cra is upstream's.
+          CRA_BUNDLE_ID: ${{ env.HAS_DEVELOPER_ID == 'true' && secrets.MACOS_PROVISIONING_PROFILE != '' && vars.CRA_BUNDLE_ID || '' }}
+          PROFILE_BASE64: ${{ env.HAS_DEVELOPER_ID == 'true' && vars.CRA_BUNDLE_ID != '' && secrets.MACOS_PROVISIONING_PROFILE || '' }}
+        run: |
+          if [ -n "$PROFILE_BASE64" ]; then
+            echo "$PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/Cra.provisionprofile"
+            export CRA_PROVISIONING_PROFILE="$RUNNER_TEMP/Cra.provisionprofile"
+          fi
+          CRA_VERSION="${UPSTREAM#v}" scripts/build.sh
 
       # build.sh drops the feed outside upstream's releases; this build reads this repository's, which changes
       # Info.plist, so the app is sealed again. Self-signed, only the app itself takes the identity: the Keychain and
