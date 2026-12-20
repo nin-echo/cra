@@ -51,6 +51,23 @@ struct SpaceGradientTests {
         }
     }
 
+    /// A part of the window at its top left (the floating sidebar) shows the window's gradient, not one of its own:
+    /// on its own axis a 279 pt sidebar reached the second colour 1.6 times sooner than Arc's (Arc 1.178, 19 Dec 2026).
+    @Test func aPartOfTheWindowKeepsTheWindowsAxis() {
+        let (w, h) = (279.0, 1400.0), window = (width: 1280.0, height: 1410.0)
+        let e = SpaceGradient.unitEnd(width: w, height: h, window: window)
+        let n = e.x * e.x + e.y * e.y
+        for (x, y) in [(0.0, 0.0), (w, 0), (12, 700), (w, h)] {
+            let layer = max(0, min(1, (x / w * e.x + y / h * e.y) / n))
+            #expect(abs(layer - SpaceGradient.position(x: x, y: y, width: window.width, height: window.height)) < 1e-9, "\(x),\(y)")
+        }
+        // The sidebar's bottom left is 0.68 of the way to the second colour, not all of it.
+        #expect(abs(SpaceGradient.position(x: 0, y: h, width: window.width, height: window.height) - 0.685) < 0.001)
+        #expect(SpaceGradient.position(x: 0, y: h, width: w, height: h) == 1)
+        // Without a window the frame's own axis, as before.
+        #expect(SpaceGradient.unitEnd(width: w, height: h, window: nil) == SpaceGradient.unitEnd(width: w, height: h))
+    }
+
     /// Red to teal in Oklab (Arc's blend): the red channel falls slowly at first and fast near the teal,
     /// green rises fast first; the midpoint isn't sRGB's average. Fitted to Arc's capture with an rms of
     /// 1.2/255 against 3.0 for an sRGB ramp.
