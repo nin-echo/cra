@@ -9,6 +9,8 @@ import SwiftUI
 /// The same bundle backs Export… and Import… for people with one Mac.
 struct SyncSection: View {
     @Environment(SettingsSyncService.self) private var sync
+    /// Arc's Account tab has one switch, Sync Sidebar: the fork's window shows Sync with iCloud and how it goes.
+    @Environment(\.arcSettingsOnly) private var arcOnly
     @State private var importing: (URL, SyncBundleSummary)?
     @State private var notice: String?
     @State private var showsDetails = false
@@ -48,6 +50,7 @@ struct SyncSection: View {
                 // macOS doesn't tell apps which Apple Account is signed in; System Settings shows it.
                 Button("iCloud Settings…") { NSWorkspace.shared.open(Self.appleAccountSettings) }
             }
+            if !arcOnly {
             // Per Mac, off by default until CloudKit is the only way (#1670, CloudKitSwitch). Takes effect at once.
             SettingsCardDivider()
             SettingsPlainRow("Sync through CloudKit",
@@ -62,6 +65,7 @@ struct SyncSection: View {
                     Text(note).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
+            }
             if case .folder(let path)? = sync.location {
                 SettingsCardDivider()
                 SettingsCardRow {
@@ -73,7 +77,7 @@ struct SyncSection: View {
                 } trailing: {
                     Button("Stop Syncing") { sync.disable() }
                 }
-            } else if sync.location == nil {
+            } else if sync.location == nil, !arcOnly {
                 SettingsCardDivider()
                 SettingsCardRow {
                     Text("Or sync through a folder in Dropbox, OneDrive or a similar service").font(.system(size: 13))
@@ -95,6 +99,7 @@ struct SyncSection: View {
                     }
                 }
             }
+            if !arcOnly {
             SettingsCardDivider()
             SettingsCardRow {
                 Text("Settings file").font(.system(size: 13))
@@ -103,6 +108,7 @@ struct SyncSection: View {
                     .disabled(sync.transferring)
                 Button("Import…") { importBundle() }
                     .disabled(sync.transferring)
+            }
             }
         }
         SettingsFootnote(notice ?? "Spaces, tabs, settings and shortcuts sync. Logins and history stay on each Mac.")

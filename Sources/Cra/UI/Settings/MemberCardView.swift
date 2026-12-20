@@ -8,6 +8,7 @@ struct SyncPane: View {
     @Bindable var nav: SettingsNavigation
     let actions: SettingsActions
     private let system = SystemIntegration.shared
+    @Environment(\.arcSettingsOnly) private var arcOnly
 
     var body: some View {
         SettingsScrollView {
@@ -26,7 +27,7 @@ struct SyncPane: View {
                         ShareCraCard { nav.sharing = true }.padding(.top, 20)
                         // Bringing your data in and taking it out, beside sync (Pacct's mockups, 11 Dec 2026; it was at the
                         // foot of Advanced).
-                        YourDataSection(actions: actions).padding(.top, 20)
+                        if !arcOnly { YourDataSection(actions: actions).padding(.top, 20) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }

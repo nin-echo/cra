@@ -443,6 +443,14 @@ extension AppDelegate {
             }
             return true
         }
+        // arcSettings=<label>[&all=1]: the fork's Settings window (`arc settings <label>: tab=… size=… shown=…`, `closed`
+        // before it was opened) and whether upstream's is up; `all=1` first presses Advanced ▸ All Cra Settings….
+        if let label = dict["arcSettings"] {
+            if dict["all"] == "1" { ArcSettings.showAllNext(); showSettingsWindow() }
+            CraLog.note("arc settings \(label): \(ArcSettings.controller?.debugReadout ?? "closed") "
+                + "all=\(settingsController?.window?.isVisible == true ? 1 : 0) front=\(settingsWindow === ArcSettings.controller?.window ? "arc" : "all")")
+            return true
+        }
         // settingsPane=max: Settings opened on that tab (the old pane names open the tab that holds them).
         if let p = dict["settingsPane"].flatMap(SettingsPlace.init(pane:)) {
             showSettingsWindow(on: p)

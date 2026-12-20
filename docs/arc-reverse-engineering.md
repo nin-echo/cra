@@ -2331,6 +2331,17 @@ from the binary (static strings, metadata and its key table; nothing run), marke
   Arc's own shortcuts (StorableKeyBindings.json), which Settings ▸ Shortcuts takes again by hand.
 - Cra's window is Arc's since GitHub #372; Tabs, Privacy, Extensions, Plugins and Performance, which Arc has no tab for, are Cra's own:
   Privacy and Extensions after Advanced, the rest inside General, Extensions and Advanced.
+- **The fork's window (20 Dec 2026, Arc 1.178.2, the owner's eight captures of Arc's Settings).** Upstream's window has
+  grown to ten tabs and about 205 controls; Arc's has eight tabs and about 45. The fork opens Arc's on ⌘,
+  (`ArcSettingsWindowController`, `ArcSettingsTab`): 684 × 650, Account, General, Profiles, Max, Links, Shortcuts, Icon,
+  Advanced, with Arc's rows only. What 1.178.2 shows that 1.172.2 did not: General has an Ad Blocker card (Turn Off All,
+  Block Ads, Block Trackers, Block Cookie Banners, Ad Block Settings…; Cra's lists block ads and trackers with one
+  switch, so the two are one row); Max is down to its button, "Automatically enable future Arc Max features" and ChatGPT
+  in the Command Bar; Advanced starts with "App build" (Stable). Left out, as Cra has no such thing: the account's
+  email, the automatic Max switch, Shared Quotes. Upstream's window, untouched, is behind Advanced ▸ All Cra Settings…
+  and opens by itself for a place Arc's has no tab for (Agents, Design, Privacy, Extensions). Once, the settings Arc's
+  window has no row for go back to their defaults (`ArcSettingsReset`, the old ones in
+  `settings.before-arc-defaults.json`): not Privacy's, not the lists a person made, not what a menu sets.
 
 ## Dia Settings window (Dia 1.54.2, 25 Oct 2026)
 
