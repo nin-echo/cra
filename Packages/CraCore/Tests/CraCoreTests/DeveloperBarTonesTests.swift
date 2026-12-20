@@ -31,6 +31,18 @@ struct DeveloperBarTonesTests {
         #expect(abs(250 * (1 - bar.rule) - 225) <= 1, "the rule under it")
     }
 
+    /// The rules between the bar's groups: Arc's read (99,133,131) on a dark stripe of (71,105,102) and (212,223,222) on a
+    /// light one of (250,251,251), and are 20 pt tall. Cra's were 14 pt of the accent, (73,136,132) on the dark bar.
+    @Test func theRulesBetweenItsGroupsAreArcs() {
+        let dark = DeveloperBarTones(theme: Self.teal, dark: true).divider
+        let onDark = RGB(71 / 255, 105 / 255, 102 / 255).mixed(with: dark.rgb, dark.alpha)
+        #expect(Self.gap(onDark, (99, 133, 131)) <= 4, "\(onDark)")
+        let light = DeveloperBarTones(theme: Self.teal, dark: false).divider
+        let onLight = RGB(250 / 255, 251 / 255, 251 / 255).mixed(with: light.rgb, light.alpha)
+        #expect(Self.gap(onLight, (212, 223, 222)) <= 3, "\(onLight)")
+        #expect(DeveloperBarTones.dividerHeight == 20)
+    }
+
     @Test func aSpaceOnAutoFollowsMacOSAndASpaceOfItsOwnDoesNot() {
         #expect(DeveloperBarTones.isDark(appearance: "auto", systemDark: true))
         #expect(!DeveloperBarTones.isDark(appearance: "auto", systemDark: false))
