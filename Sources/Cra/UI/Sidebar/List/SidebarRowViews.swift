@@ -3008,7 +3008,7 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
     private var countLabel: NSTextField?
     /// On cards, a group's icon in the glyph's place (GroupIcon), made when a group first shows one.
     private var favicon: SidebarFaviconView?
-    /// The name's weight as drawn: Arc's medium, or Dia's semibold on cards.
+    /// The name's weight as drawn (Header.semibold): Arc's and Dia's are semibold.
     private var semibold = false
     private var chevron: GroupChevronView?
 
