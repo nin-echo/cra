@@ -558,6 +558,7 @@ final class CraWindow: NSWindow, FloatingLightsWindow, InWindowPanelHosting {
         }
         // The hover goes with them once they stop (refitLightsHoverOnceStill).
         if moved { refitLightsHoverOnceStill() }
+        MutedWindowLights.sync(self)
     }
 }
 
