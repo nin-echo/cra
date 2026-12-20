@@ -6697,6 +6697,25 @@ bar was on a Mac in Dark mode.
   and from Arc's own first base colour it lands within 3/255 of the stored one (#91D1CC gives shadedDark #19635E,
   Arc's #18615C). A space whose colours were changed in Cra's editor gets a palette of those colours, not Arc's.
 
+## The dark command bar (Arc 1.178.2, macOS 27.4 Dark, 19 Dec 2026)
+
+Arc's ⌘T bar on the teal Personal space with no tab, its window behind another app, and Cra's in front on the same
+1280×1410 window; both captured by window at 2x, the same pixels compared.
+
+| | Arc | Cra before | Cra now |
+|---|---|---|---|
+| each edge, from outside in | 62, then 91–94, then the 42 panel | 68, then the panel | 62, then 91 |
+| divider | one pixel of 64, 24 px in from the hairline | two pixels of 59, 32 px in | one pixel of 63, 24 px in |
+| magnifier | 255 | 223 | 255 |
+| ⓘ glyph, x | 1963–1992 | 1965–1994 | 1963–1992 |
+| placeholder's ink (light and dark) | 661–976 × 1122–1149 | 662–977 × 1119–1146 | 661–976 × 1122–1149 |
+
+- The rim: a point of white at 0.23 inside the edge with the half-point hairline, black at 0.32, over its outer half
+  (`CommandBarInks.rim`, `edge`). The divider, the ⓘ's place and the magnifier are the light bar's.
+- Not changed: Arc's panel is a little warm over this pink page (42–46/40–42/39–42, Cra's a flat 42), and its selected
+  row reads 76/110/108 where Cra's reads 78/116/114, which is what Arc's stored alpha for `focus` on dark, 0.8075,
+  would give in place of Cra's 0.86. Arc's window was not in front in this capture, so neither was touched.
+
 ## The floating sidebar on macOS Light (Arc 1.178.2, macOS 27.4 Light, 19 Dec 2026)
 
 Arc and Cra in the same state: the sidebar hidden, held out over a window with no tab (#483), the window in front,

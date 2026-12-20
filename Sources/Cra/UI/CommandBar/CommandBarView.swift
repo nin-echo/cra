@@ -21,6 +21,8 @@ final class CommandBarView: NSView {
     private let glass = SidebarControlGlass()
     private let tint = NSView()
     private let border = CAShapeLayer()
+    /// The dark bar's rim of light under the hairline (CommandBarInks.rim).
+    private let rim = CAShapeLayer()
     private let shape = CAShapeLayer()
     private let leadingIcon = NSImageView()
     private let text: CommandTextField
@@ -151,6 +153,9 @@ final class CommandBarView: NSView {
         layer?.mask = shape
         border.fillColor = nil
         border.lineWidth = 1
+        // Two points on the outline, of which the bar's mask keeps the inner one.
+        rim.fillColor = nil
+        rim.lineWidth = 2
         leadingIcon.imageScaling = .scaleProportionallyUpOrDown
         leadingIcon.wantsLayer = true
         leadingIcon.layer?.cornerCurve = .continuous
@@ -193,6 +198,8 @@ final class CommandBarView: NSView {
         list.wantsLayer = true
         list.layer?.masksToBounds = true
         for v in [material, tint, leadingIcon, text.field, info, closeTile, pill, hint, keycap, orLabel, spaceKeycap, divider, list, notice] as [NSView] { addSubview(v) }
+        layer?.addSublayer(rim)
+        rim.zPosition = 9
         layer?.addSublayer(border)
         border.zPosition = 10
         shadowLayer.shadowColor = NSColor.black.cgColor
@@ -366,8 +373,9 @@ final class CommandBarView: NSView {
         } else {
             info.shadow = nil
         }
-        border.strokeColor = NSColor.labelColor.withAlphaComponent(CommandBarInks.edge(dark: dark)).cgColor
-        divider.layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(CommandBarInks.divider(dark: dark)).cgColor
+        border.strokeColor = NSColor.black.withAlphaComponent(CommandBarInks.edge(dark: dark)).cgColor
+        rim.strokeColor = card == nil ? NSColor.white.withAlphaComponent(CommandBarInks.rim(dark: dark)).cgColor : nil
+        divider.layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(CommandBarInks.divider).cgColor
         // The card's bar is Little Arc's own: opaque, a light hairline round it, a ✕ tile (Arc 1.172.1, #337).
         material.isHidden = card != nil || glassy
         closeTile.isHidden = card == nil && !closable
@@ -474,7 +482,7 @@ final class CommandBarView: NSView {
         } else {
             leadingIcon.imageScaling = .scaleNone
             if case .symbol(let name) = glyph { leadingIcon.image = SidebarSymbols.addressImage(name, size: 12) }
-            leadingIcon.contentTintColor = NSColor.labelColor.withAlphaComponent(CommandBarInks.magnifier(dark: dark))
+            leadingIcon.contentTintColor = NSColor.labelColor.withAlphaComponent(CommandBarInks.magnifier)
             leadingIcon.layer?.masksToBounds = false
             leadingIcon.frame.size = NSSize(width: 22, height: 22)
         }
@@ -566,6 +574,8 @@ final class CommandBarView: NSView {
         shape.path = path
         border.frame = b
         border.path = path
+        rim.frame = b
+        rim.path = path
         // The magnifier and row favicons share a centre; input and result titles align.
         let fh = developer?.inputHeight ?? (compact ? CGFloat(SidebarAddressPanel.inputHeight) : Self.fieldHeight)
         // Arc's panel centres its glyph, address and ⓘ 24 pt down its 45 pt row (#663).
@@ -583,7 +593,7 @@ final class CommandBarView: NSView {
         }
         if !info.isHidden {
             // Arc: a 24 pt circle 21 pt from the edge (in a card, 8 pt before the ✕).
-            info.frame = NSRect(x: end - CommandBarInks.infoTrailing(dark: dark) - 24, y: mid - 12, width: 24, height: 24)
+            info.frame = NSRect(x: end - CommandBarInks.infoTrailing - 24, y: mid - 12, width: 24, height: 24)
             right = info.frame.minX - 14
         }
         if !keycap.isHidden {
@@ -627,7 +637,9 @@ final class CommandBarView: NSView {
             let th = ceil(text.field.intrinsicContentSize.height)
             text.field.frame = NSRect(x: x - 1.5, y: mid - th / 2, width: max(0, right - x), height: th)
         } else {
-            text.field.frame = NSRect(x: x - 1.5, y: (fh - 30) / 2 + 3, width: max(0, right - x), height: 30)
+            // Arc 1.178.2's placeholder, the same words in the same face, light or dark (19 Dec 2026): its ink is 3 pixels
+            // lower and 1 further left at 2x than Cra's was at x - 1.5 and + 3.
+            text.field.frame = NSRect(x: x - 2, y: (fh - 30) / 2 + 4.5, width: max(0, right - x), height: 30)
         }
         if let card {
             // A hairline: one pixel.
@@ -637,8 +649,8 @@ final class CommandBarView: NSView {
             // Arc: a hairline the panel's whole width under the bar's row.
             divider.frame = NSRect(x: 0, y: fh - 0.5, width: b.width, height: 0.5)
         } else {
-            let inset = CommandBarInks.dividerInset(dark: dark)
-            divider.frame = NSRect(x: inset, y: fh, width: max(0, b.width - 2 * inset), height: CommandBarInks.dividerHeight(dark: dark))
+            let inset = CommandBarInks.dividerInset
+            divider.frame = NSRect(x: inset, y: fh, width: max(0, b.width - 2 * inset), height: CommandBarInks.dividerHeight)
         }
         // The rows' clip spans the rows in view; each row sits at its place in the whole list, offset by the
         // first one in view. A step that scrolls moves them a whole row at once, as Arc's list does (#1236): a
