@@ -58,17 +58,22 @@ public struct CommandBarTones: Equatable, Sendable {
 /// placeholder 126, the magnifier black, and the ⓘ 126 on a white disc that casts a soft shadow (the panel beside it
 /// goes from 249 to 238 at the disc's left edge and to 233 under it).
 public enum CommandBarInks {
-    /// The hairline round the bar, half a point inside its edge.
-    public static func edge(dark: Bool) -> Double { dark ? 0.12 : 0.34 }
-    public static func divider(dark: Bool) -> Double { dark ? 0.08 : 0.10 }
-    /// The divider's height, in points.
-    public static func dividerHeight(dark: Bool) -> Double { dark ? 1 : 0.5 }
-    /// How far the divider stops from the bar's edges, in points: 24 pixels from the hairline's own pixel at 2x.
-    public static func dividerInset(dark: Bool) -> Double { dark ? 16 : 12 }
-    /// How far the ⓘ's 24 pt disc is from the bar's trailing edge, in points: Arc's light one ends 44 pixels from the
-    /// hairline's pixel at 2x.
-    public static func infoTrailing(dark: Bool) -> Double { dark ? 21 : 22 }
-    public static func magnifier(dark: Bool) -> Double { dark ? 0.85 : 1 }
+    /// The hairline round the bar, half a point inside its edge: black at this strength. On the dark bar it lies over
+    /// the rim.
+    public static func edge(dark: Bool) -> Double { dark ? 0.32 : 0.34 }
+    /// The dark bar's rim of light, one point inside its edge and under the hairline: white at this strength. Arc
+    /// 1.178.2's dark bar reads 62, then 91, then its 42 panel from every side (19 Dec 2026, Mac in Dark mode); Cra's
+    /// had the outer pixel alone, at 68. A light bar has none.
+    public static func rim(dark: Bool) -> Double { dark ? 0.23 : 0 }
+    /// The divider under the field, the bar's own ink (black on light, white on dark) at this strength, half a point
+    /// tall and stopping 12 pt from the bar's edges: 24 pixels from the hairline's own pixel at 2x. The dark bar's is
+    /// the light one's (64 on the 43 panel); Cra's dark one was a whole point at 0.08, 16 pt in.
+    public static let divider = 0.10, dividerHeight = 0.5, dividerInset = 12.0
+    /// How far the ⓘ's 24 pt disc is from the bar's trailing edge, in points: Arc's ends 44 pixels from the hairline's
+    /// pixel at 2x, light or dark.
+    public static let infoTrailing = 22.0
+    /// The magnifier is the bar's ink at full strength: black on light, white (255) on dark.
+    public static let magnifier = 1.0
     public static func infoGlyph(dark: Bool) -> Double { dark ? 0.55 : 0.5 }
     /// The ⓘ disc's shadow: none on the dark bar.
     public static func infoShadow(dark: Bool) -> (opacity: Double, radius: Double, drop: Double) { dark ? (0, 0, 0) : (0.17, 7, 1.5) }
