@@ -20,6 +20,17 @@ struct SidebarBackdropTests {
         }
     }
 
+    /// The floating sidebar on macOS Dark lets as much of the page through as Arc's: 0.29 of what lies behind it, twice
+    /// the 0.14 of AppKit's dark material under 15 % white, and over a white page it stays where Arc's is, 2 under the
+    /// 109 Cra's had. With 0.14 its top over the dark developer bar read 10 lighter than Arc's.
+    @Test func theFloatingSidebarOnDarkLetsThePageThroughAsArcsDoes() {
+        let ground = SidebarBackdrop.floatingDarkNative
+        let through = (1 - ground.liftTop) * (1 - ground.dim)
+        #expect(ground.source == .blur)
+        #expect(abs(through - 2.1 * 0.14) < 0.01)
+        #expect(abs(255 * (ground.liftTop + through) - 107) < 1.5)
+    }
+
     let vibrant = SidebarBackdrop.Vibrant(dim: 0.36, liftTop: 0.35, liftBottom: 0.37, dimInactive: 1, liftInactive: 0.28)
 
     func resolve(solid: Bool, active: Bool = true, fullscreen: Bool = false, reduce: Bool = false, tint: Bool = true) -> SidebarBackdrop {
