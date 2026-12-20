@@ -137,25 +137,33 @@ struct CommandBarInksTests {
             #expect(abs(CommandBarInks.onScreen(strength, ground: Self.panel) - arc) <= 2, "\(what): \(CommandBarInks.onScreen(strength, ground: Self.panel))")
         }
         reads(CommandBarInks.edge(dark: false), 164, "the hairline round the bar")
-        reads(CommandBarInks.divider(dark: false), 224, "the divider")
+        reads(CommandBarInks.divider, 224, "the divider")
         reads(CommandBarInks.lightTitle, 50, "a row's title")
         reads(CommandBarInks.lightTrailing, 168, "Switch to Tab")
-        reads(CommandBarInks.magnifier(dark: false), 0, "the magnifier")
+        reads(CommandBarInks.magnifier, 0, "the magnifier")
         #expect(abs(CommandBarInks.onScreen(CommandBarInks.infoGlyph(dark: false), ground: 253) - 126) <= 2, "the ⓘ on its white disc")
         #expect((CommandBarInks.lightPlaceholder * 255).rounded() == 126)
     }
 
-    @Test func theLightDividerIsOnePixelAndStopsShortOfTheEdges() {
-        #expect(CommandBarInks.dividerHeight(dark: false) == 0.5 && CommandBarInks.dividerInset(dark: false) == 12)
-        #expect(CommandBarInks.infoTrailing(dark: false) == 22 && CommandBarInks.infoTrailing(dark: true) == 21)
+    @Test func theDividerIsOnePixelAndStopsShortOfTheEdges() {
+        #expect(CommandBarInks.dividerHeight == 0.5 && CommandBarInks.dividerInset == 12 && CommandBarInks.infoTrailing == 22)
         #expect(CommandBarInks.infoShadow(dark: false).opacity > 0, "the ⓘ's disc is lifted off the light panel")
+        #expect(CommandBarInks.infoShadow(dark: true).opacity == 0 && CommandBarInks.infoGlyph(dark: true) == 0.55)
     }
 
-    @Test func theDarkBarKeepsWhatWasFittedBefore() {
-        #expect(CommandBarInks.edge(dark: true) == 0.12 && CommandBarInks.divider(dark: true) == 0.08)
-        #expect(CommandBarInks.dividerHeight(dark: true) == 1 && CommandBarInks.dividerInset(dark: true) == 16)
-        #expect(CommandBarInks.magnifier(dark: true) == 0.85 && CommandBarInks.infoGlyph(dark: true) == 0.55)
-        #expect(CommandBarInks.infoShadow(dark: true).opacity == 0)
+    /// Arc 1.178.2's dark ⌘T bar (19 Dec 2026, Mac in Dark mode), on its 42 panel: from outside in every edge reads 62,
+    /// then 91; the divider is one pixel of 64; the magnifier is white. Cra's edge was one pixel of 68 with no rim,
+    /// its divider two pixels of 59, its magnifier 223.
+    @Test func theDarkBarsRimHairlineDividerAndMagnifierReadAsArcs() {
+        let panel = 42.0
+        func white(_ strength: Double, over ground: Double) -> Double { ground + (255 - ground) * strength }
+        let rim = white(CommandBarInks.rim(dark: true), over: panel)
+        #expect(abs(rim - 91) <= 1.5, "the rim: \(rim)")
+        let hairline = CommandBarInks.onScreen(CommandBarInks.edge(dark: true), ground: rim)
+        #expect(abs(hairline - 62) <= 1.5, "the hairline over the rim: \(hairline)")
+        #expect(abs(white(CommandBarInks.divider, over: 43) - 64) <= 1.5)
+        #expect(white(CommandBarInks.magnifier, over: panel) == 255)
+        #expect(CommandBarInks.rim(dark: false) == 0, "a light bar has no rim")
     }
 
     @Test func theLightPanelsTintComesToArcsOverItsMaterial() {
