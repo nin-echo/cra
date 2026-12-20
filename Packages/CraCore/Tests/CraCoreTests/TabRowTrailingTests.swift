@@ -8,14 +8,15 @@ struct TabRowTrailingTests {
     static let textX: CGFloat = 46
     static let close = TabRowTrailing.Control(width: 24)
 
-    /// On hover, the name runs to 15 pt before the close button (13 pt from the label's widened box),
-    /// as in Arc; it stopped 26 pt short, about two characters before Arc's (#243). The button stays
-    /// 6 pt from the row's end.
+    /// On hover, the name runs to 6.5 pt before the close button, 13 pt before the ✕ drawn in it, as in
+    /// Arc 1.178.2 (19 Dec 2026: the same tab's name cut 26 pixels before the ✕ at 2x, Cra's at 15 pt cut
+    /// 56 before it, two characters sooner). It stopped 26 pt short before #243. The button stays 6 pt
+    /// from the row's end.
     @Test(.bug("https://github.com/VictorKildahl/cra/issues/243"))
     func hoveredNameRunsToTheCloseButton() {
         let l = TabRowTrailing.layout(rowWidth: Self.width, textX: Self.textX, controls: [Self.close])
         #expect(l.controlX == [Self.width - 6 - 24])
-        #expect(Self.textX + l.textWidth == l.controlX[0] - 15)
+        #expect(Self.textX + l.textWidth == l.controlX[0] - 6.5)
     }
 
     /// At rest, with nothing at the row's end, the name keeps its 21 pt tail (#243: Arc's rows match
@@ -50,7 +51,7 @@ struct TabRowTrailingTests {
         for i in 1..<controls.count {
             #expect(l.controlX[i] - (l.controlX[i - 1] + controls[i - 1].width) >= 11)
         }
-        #expect(Self.textX + l.textWidth == l.controlX[0] - 15)
+        #expect(Self.textX + l.textWidth == l.controlX[0] - 6.5)
     }
 
     /// A row too narrow for its name gives it no width rather than a negative one.
