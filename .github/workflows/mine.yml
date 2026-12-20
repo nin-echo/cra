@@ -22,10 +22,12 @@ name: Mine
 #                                                             macOS's privacy grants follow it from build to build.
 #     or, in its place, the owner's Developer ID (scripts/mine-developer-id.sh puts all six there). Every binary is
 #     then signed with it under the hardened runtime and Apple notarizes the app, so Gatekeeper opens it on any Mac
-#     and the Keychain asks once, not after every update. All six, or the run stays on the self-signed identity:
+#     and the Keychain asks once, not after every update. The identity and one way to the notary service, or the
+#     run stays on the self-signed identity:
 #            MACOS_CERTIFICATE_P12, MACOS_CERTIFICATE_PASSWORD   the Developer ID Application identity, as a .p12
 #            MACOS_SIGN_IDENTITY                                 its name, "Developer ID Application: Name (TEAMID)"
-#            APPLE_API_KEY_P8, APPLE_API_KEY_ID, APPLE_API_ISSUER  an App Store Connect API key, for the notary service
+#            APPLE_API_KEY_P8, APPLE_API_KEY_ID, APPLE_API_ISSUER  an App Store Connect API key, for the notary service,
+#            or APPLE_ID, APPLE_TEAM_ID, APPLE_APP_PASSWORD        the Apple ID with an app-specific password
 #            SPARKLE_PRIVATE_KEY                              signs the update (vendor/sparkle/bin/generate_keys)
 #   variable SPARKLE_PUBLIC_KEY                               its public half, written into the app
 #   secret   CRA_GOOGLE_API_KEY (optional)                    the fork's own Safe Browsing key
@@ -95,8 +97,8 @@ jobs:
       MAIN: ${{ needs.check.outputs.main }}
       RELEASE: ${{ needs.check.outputs.release }}
       # The secrets context is not allowed in step `if`s, so resolve it once here.
-      HAS_DEVELOPER_ID: ${{ secrets.MACOS_CERTIFICATE_P12 != '' && secrets.MACOS_CERTIFICATE_PASSWORD != '' && secrets.MACOS_SIGN_IDENTITY != '' && secrets.APPLE_API_KEY_P8 != '' && secrets.APPLE_API_KEY_ID != '' && secrets.APPLE_API_ISSUER != '' }}
-      HAS_KEYS: ${{ (secrets.MINE_CERTIFICATE_P12 != '' || (secrets.MACOS_CERTIFICATE_P12 != '' && secrets.MACOS_CERTIFICATE_PASSWORD != '' && secrets.MACOS_SIGN_IDENTITY != '' && secrets.APPLE_API_KEY_P8 != '' && secrets.APPLE_API_KEY_ID != '' && secrets.APPLE_API_ISSUER != '')) && secrets.SPARKLE_PRIVATE_KEY != '' && vars.SPARKLE_PUBLIC_KEY != '' }}
+      HAS_DEVELOPER_ID: ${{ secrets.MACOS_CERTIFICATE_P12 != '' && secrets.MACOS_CERTIFICATE_PASSWORD != '' && secrets.MACOS_SIGN_IDENTITY != '' && ((secrets.APPLE_API_KEY_P8 != '' && secrets.APPLE_API_KEY_ID != '' && secrets.APPLE_API_ISSUER != '') || (secrets.APPLE_ID != '' && secrets.APPLE_TEAM_ID != '' && secrets.APPLE_APP_PASSWORD != '')) }}
+      HAS_KEYS: ${{ (secrets.MINE_CERTIFICATE_P12 != '' || (secrets.MACOS_CERTIFICATE_P12 != '' && secrets.MACOS_CERTIFICATE_PASSWORD != '' && secrets.MACOS_SIGN_IDENTITY != '' && ((secrets.APPLE_API_KEY_P8 != '' && secrets.APPLE_API_KEY_ID != '' && secrets.APPLE_API_ISSUER != '') || (secrets.APPLE_ID != '' && secrets.APPLE_TEAM_ID != '' && secrets.APPLE_APP_PASSWORD != '')))) && secrets.SPARKLE_PRIVATE_KEY != '' && vars.SPARKLE_PUBLIC_KEY != '' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -168,6 +170,9 @@ jobs:
           API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
           NOTARY_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           NOTARY_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
         run: |
           PLIST=build/Cra.app/Contents/Info.plist
           /usr/libexec/PlistBuddy -c "Add :SUFeedURL string https://github.com/$GITHUB_REPOSITORY/releases/latest/download/appcast.xml" \
@@ -177,8 +182,12 @@ jobs:
             codesign --force --sign "$CRA_SIGN_IDENTITY" --options runtime --timestamp --preserve-metadata=entitlements build/Cra.app
             codesign --verify --deep --strict build/Cra.app
             ditto -c -k --keepParent build/Cra.app build/dist/Cra.zip
-            printf '%s\n' "$API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
-            NOTARY_API_KEY_PATH="$RUNNER_TEMP/AuthKey.p8" scripts/notarize.sh build/dist/Cra.zip build/Cra.app
+            # The API key when the fork has one, else the Apple ID (notarize.sh takes the first that is set).
+            if [ -n "$API_KEY_P8" ]; then
+              printf '%s\n' "$API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+              export NOTARY_API_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+            fi
+            scripts/notarize.sh build/dist/Cra.zip build/Cra.app
             rm -f "$RUNNER_TEMP/AuthKey.p8" build/dist/Cra.zip build/dist/Cra.zip.submission
             # What a Mac that downloads it will decide.
             spctl --assess --type execute --verbose=2 build/Cra.app
