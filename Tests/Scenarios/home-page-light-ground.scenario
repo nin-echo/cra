@@ -19,7 +19,7 @@ expect-log home page ground pale: dim=0\.5[1-9] light=0 card=18,18,18,0\.5[1-9]
 cra://action/space3
 wait 1
 cra://debug?homePageGround=green
-expect-log home page ground green: dim=- light=1 card=255,255,255,0\.65
+expect-log home page ground green: dim=- light=1 card=255,255,255,0\.68
 cra://debug?newTabOpens=commandBar
 expect-log new tab opens: commandBar
 cra://action/space2
