@@ -6815,10 +6815,10 @@ Arc's ⌘T bar on the teal Personal space with no tab, its window behind another
 The owner's captures of Arc beside Cra on the same grounds; the numbers are in the CraCore rules named.
 
 - The developer bar over a localhost page (`DeveloperBarTones`): near white with dark ink on macOS Light, the space's
-  dark `focus` over its dark ground on Dark. Cra drew the dark one on both. Its dividers were not measured.
-- A hovered tab row: the name runs to 13 pt before the ✕ (`TabRowTrailing.nameGap`), the ✕ is black 0.50
+  dark `focus` over its dark ground on Dark. Cra drew the dark one on both.
+- A hovered tab row: the name runs to 13 pt before the ✕ (`TabRowTrailing.nameGap`), the ✕ is black 0.57
   (`SidebarTones.rowGlyph`), and "+ New Tab" at rest has a plus at 0.43 and fainter words at 0.26
-  (`NewTabRowLook`). Not captured from the new build with a pointer on the row.
+  (`NewTabRowLook`).
 - The dock (`SpaceDock.buttonInk`): the Library glyph and the + take the top row's tone in front, the open space's
   symbol is drawn in the space's darkest shade, the others rest at 0.31, and the + sits 2 pt further out. Arc's own
   drawings (a larger terminal tile, a campfire where Cra has a flame) are not copied.
@@ -6845,17 +6845,45 @@ adds to the ground beside it, or where its ink sits, not its colour.
 - The empty card on Dark (`CardVeil.noTabCard`): against the window's margin beside it, on strips 400 px long, Arc's
   card adds (11, 11, 8) to a blue ground of (160, 160, 199) and (9, 11, 10) to a pastel one of (206, 183, 187): a
   veil of white at 0.11 to 0.15, the same on both. Cra's 0.08 / (1 − lightness) made 0.27 of the blue one, 15 lighter
-  than Arc's on the screen. On Light Arc's reads 0.68; Cra keeps 0.65.
+  than Arc's on the screen. On Light Arc's is white at 0.68.
 - A row's name starts 54 px after its icon's left edge in Arc, on a tab, a folder and "New Tab" alike
   (`CraMetrics.iconToTitle`). Cra's names started 56 px after it and "New Tab" 52.
 - A long name at rest ends 17.5 pt before the fill's end in Arc, and 13 pt before the ✕ on a hovered row
   (`TabRowTrailing.restingTail`, `nameAir`). Both are where a letter happened to end, so the limit is up to a letter
   further: Cra takes the middle of each, and then cuts "Trick Dog Title - Trick Descripti…" and "Nonimmigrant Visa -
   Instruc…" at Arc's letter, the second with its dots on Arc's pixels.
-- A folder's name is 1 to 2 % wider in Arc at the same weight of ink. Not found why; not changed.
-- The top 55 pt of the floating sidebar on macOS Dark over a white page is 9 darker in Arc on the teal space and
-  not on the blue one over an empty page: the sidebar's material takes what lies behind it. A layer tree holds no
-  material, so this one waits for an unlocked screen.
+
+## The floating sidebar's ground, a folder's name and the developer bar (Arc 1.178.2, 20 Dec 2026, the screen at 2x)
+
+The owner's captures of Arc in front against a test copy of Cra captured as a screen region in the same states.
+
+- The floating sidebar on macOS Dark lets twice as much of what lies behind it through as Cra's did
+  (`SidebarBackdrop.floatingDarkNative`, 32 + 0.29 · backdrop where Cra had AppKit's dark material under 15 % white,
+  73 + 0.14 · backdrop). Over a white page under the dark developer bar Arc's reads (117,151,148) at the top and
+  (143,162,161) lower down; Cra's read (127,157,155) at the top, and (125,155,153) there over a black page, so no
+  page could bring it to Arc's. The ratio came from Cra's own panel over a white page with and without the bar: Arc's
+  darkening under the bar is 2.1 times Cra's at 30 points of three columns. With the new ground Cra's panel is within
+  2 of Arc's at 21 heights of the column 12 pt in and the one at the right edge, and within 4 behind the address field.
+  A window with no tab shows the desktop through its ground, so the blue space's panel was not a clean comparison.
+- A folder's name is semibold (`TabGroupCards.header`): "Apartments" is 157 px of ink in Arc and "Bookmarks" 148,
+  where Cra's medium drew 153 and 145; the system font at 14 pt is 79.6 and 75.5 pt wide in semibold, 77.8 and 74.0
+  in medium. A tab's name is regular in both ("Trick Dog Title - Trick Descripti…" is 420 px in each).
+- An empty window's card on Light is white at 0.68 (`CardVeil.white`): Arc's reads (226,229,242) on a blue space
+  where Cra's 0.65 read (221,226,240).
+- The ✕ on a hovered row is black 0.57: (76,68,66) on (176,160,156) in Arc. With the pointer held on a row Cra's ✕
+  reads what it is given, 0.50 at 0.50; the 0.67 once read from a capture of Cra's at 0.59 was not at rest.
+- The developer bar:
+  - no sidebar toggle with the sidebar hidden; Arc's bar starts at the site's ⓘ (`ToolbarComposition`);
+  - the URL is 10.5 pt monospaced, not 11: 32 characters are 412 px of ink where Cra's were 432, and its first
+    letter starts 84 px after the bar's edge where Cra's started 82 (`DeveloperBarAddress.urlFontSize`, `glyphToURL`);
+  - the rules between its groups are 1 by 20 pt, (99,133,131) on a dark stripe of (71,105,102) and (212,223,222)
+    on a light one of (250,251,251): white at 0.17, and the space's darkest shade at 0.18
+    (`DeveloperBarTones.divider`). Cra's were 14 pt of the space's accent, (73,136,132) on the dark bar.
+- The traffic lights on the screen: Cra's muted discs match Arc's in both the docked and the floating sidebar. The
+  pointer over them was checked with a mouse-moved event sent to the window (`cra://debug?windowButtons=&lightsHover=`),
+  which a tracking area on the title bar's view hears; a pointer warped there sends none, and no physical mouse was
+  moved over them.
+- Not copied: Arc's own drawings in the dock (its terminal tile, its campfire).
 
 ## The floating sidebar on macOS Light (Arc 1.178.2, macOS 27.4 Light, 19 Dec 2026)
 
