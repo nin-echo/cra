@@ -161,7 +161,8 @@ struct ToolbarCompositionTests {
     func theDeveloperBar() {
         // Copy · divider · Console, Network, Inspect before the right end (Arc 1.170, #88).
         let dev = bar(.developer, pinned: ["a", "b"])
-        #expect(dev.left == [.toggleSidebar])
+        // No sidebar toggle with the sidebar hidden: Arc 1.178.2's bar starts at the site's ⓘ.
+        #expect(dev.left.isEmpty)
         #expect(dev.right == [.copyURL, .divider, .captureWindow, .capture, .secondDivider, .console, .network, .inspect, .extensions, .pinnedExtension("a"),
                               .pinnedExtension("b"), .addSplit])
     }
