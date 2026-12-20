@@ -1,8 +1,9 @@
 name: Mine
 
 # A fork's own builds, so its installed copies update themselves (docs/release.md, "Updates"): daily-driver rebased
-# onto upstream's latest main, tested and built on GitHub's Mac, signed with the fork's one local identity and
-# published as a release of this repository with a Sparkle feed. Main, not the newest release: the fork's owner
+# onto upstream's latest main, tested and built on GitHub's Mac, signed with the fork's own identity (its owner's
+# Developer ID, notarized by Apple, or one self-signed identity) and published as a release of this repository with a
+# Sparkle feed. Main, not the newest release: the fork's owner
 # wants every build on upstream's latest, and the tests below are the gate a release would have been.
 #
 # The rebase stays on the runner: the token can't push upstream's changes to workflow files. So a release is named
@@ -19,6 +20,12 @@ name: Mine
 # Needs, in this repository (without them the run builds and tests, and publishes nothing):
 #   secrets  MINE_CERTIFICATE_P12, MINE_CERTIFICATE_PASSWORD  the "Cra Local Signing" identity. The Keychain item and
 #                                                             macOS's privacy grants follow it from build to build.
+#     or, in its place, the owner's Developer ID (scripts/mine-developer-id.sh puts all six there). Every binary is
+#     then signed with it under the hardened runtime and Apple notarizes the app, so Gatekeeper opens it on any Mac
+#     and the Keychain asks once, not after every update. All six, or the run stays on the self-signed identity:
+#            MACOS_CERTIFICATE_P12, MACOS_CERTIFICATE_PASSWORD   the Developer ID Application identity, as a .p12
+#            MACOS_SIGN_IDENTITY                                 its name, "Developer ID Application: Name (TEAMID)"
+#            APPLE_API_KEY_P8, APPLE_API_KEY_ID, APPLE_API_ISSUER  an App Store Connect API key, for the notary service
 #            SPARKLE_PRIVATE_KEY                              signs the update (vendor/sparkle/bin/generate_keys)
 #   variable SPARKLE_PUBLIC_KEY                               its public half, written into the app
 #   secret   CRA_GOOGLE_API_KEY (optional)                    the fork's own Safe Browsing key
@@ -88,7 +95,8 @@ jobs:
       MAIN: ${{ needs.check.outputs.main }}
       RELEASE: ${{ needs.check.outputs.release }}
       # The secrets context is not allowed in step `if`s, so resolve it once here.
-      HAS_KEYS: ${{ secrets.MINE_CERTIFICATE_P12 != '' && secrets.SPARKLE_PRIVATE_KEY != '' && vars.SPARKLE_PUBLIC_KEY != '' }}
+      HAS_DEVELOPER_ID: ${{ secrets.MACOS_CERTIFICATE_P12 != '' && secrets.MACOS_CERTIFICATE_PASSWORD != '' && secrets.MACOS_SIGN_IDENTITY != '' && secrets.APPLE_API_KEY_P8 != '' && secrets.APPLE_API_KEY_ID != '' && secrets.APPLE_API_ISSUER != '' }}
+      HAS_KEYS: ${{ (secrets.MINE_CERTIFICATE_P12 != '' || (secrets.MACOS_CERTIFICATE_P12 != '' && secrets.MACOS_CERTIFICATE_PASSWORD != '' && secrets.MACOS_SIGN_IDENTITY != '' && secrets.APPLE_API_KEY_P8 != '' && secrets.APPLE_API_KEY_ID != '' && secrets.APPLE_API_ISSUER != '')) && secrets.SPARKLE_PRIVATE_KEY != '' && vars.SPARKLE_PUBLIC_KEY != '' }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -120,17 +128,12 @@ jobs:
       - name: Tests
         run: scripts/test.sh || scripts/test.sh
 
-      # Without a Google API key of the fork's own, Safe Browsing's lists never download (docs/release.md).
-      - name: Build
-        env:
-          CRA_GOOGLE_API_KEY: ${{ secrets.CRA_GOOGLE_API_KEY }}
-        run: CRA_VERSION="${UPSTREAM#v}" scripts/build.sh
-
+      # Before the build: with a Developer ID, build.sh signs every helper and library with it.
       - name: Import the signing identity
         if: ${{ env.HAS_KEYS == 'true' }}
         env:
-          P12_BASE64: ${{ secrets.MINE_CERTIFICATE_P12 }}
-          P12_PASSWORD: ${{ secrets.MINE_CERTIFICATE_PASSWORD }}
+          P12_BASE64: ${{ env.HAS_DEVELOPER_ID == 'true' && secrets.MACOS_CERTIFICATE_P12 || secrets.MINE_CERTIFICATE_P12 }}
+          P12_PASSWORD: ${{ env.HAS_DEVELOPER_ID == 'true' && secrets.MACOS_CERTIFICATE_PASSWORD || secrets.MINE_CERTIFICATE_PASSWORD }}
         run: |
           KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
           KEYCHAIN_PASSWORD="$(openssl rand -hex 16)"
@@ -143,20 +146,46 @@ jobs:
           security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
           rm "$RUNNER_TEMP/cert.p12"
 
-      # build.sh drops the feed outside upstream's releases; this build reads this repository's. Only the app
-      # itself takes the identity: the Keychain and the grants look at the app, not at its helpers.
+      # Without a Google API key of the fork's own, Safe Browsing's lists never download (docs/release.md).
+      - name: Build
+        env:
+          CRA_GOOGLE_API_KEY: ${{ secrets.CRA_GOOGLE_API_KEY }}
+          # Empty without a Developer ID: build.sh signs ad hoc then, and the self-signed identity goes on below.
+          CRA_SIGN_IDENTITY: ${{ env.HAS_DEVELOPER_ID == 'true' && secrets.MACOS_SIGN_IDENTITY || '' }}
+        run: CRA_VERSION="${UPSTREAM#v}" scripts/build.sh
+
+      # build.sh drops the feed outside upstream's releases; this build reads this repository's, which changes
+      # Info.plist, so the app is sealed again. Self-signed, only the app itself takes the identity: the Keychain and
+      # the grants look at the app, not at its helpers. With a Developer ID the helpers have it from the build; the app
+      # keeps its entitlements, Apple notarizes the archive, and the ticket is stapled on before it is packed again,
+      # so a copy checks out offline.
       - name: Feed, signature, archive
         if: ${{ env.HAS_KEYS == 'true' }}
         env:
           SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          CRA_SIGN_IDENTITY: ${{ env.HAS_DEVELOPER_ID == 'true' && secrets.MACOS_SIGN_IDENTITY || '' }}
+          API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          NOTARY_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          NOTARY_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
         run: |
           PLIST=build/Cra.app/Contents/Info.plist
           /usr/libexec/PlistBuddy -c "Add :SUFeedURL string https://github.com/$GITHUB_REPOSITORY/releases/latest/download/appcast.xml" \
             -c "Set :SUPublicEDKey $SPARKLE_PUBLIC_KEY" "$PLIST"
-          codesign --force --sign "Cra Local Signing" build/Cra.app
-          codesign --verify --strict build/Cra.app
           mkdir -p build/dist
+          if [ "$HAS_DEVELOPER_ID" = true ]; then
+            codesign --force --sign "$CRA_SIGN_IDENTITY" --options runtime --timestamp --preserve-metadata=entitlements build/Cra.app
+            codesign --verify --deep --strict build/Cra.app
+            ditto -c -k --keepParent build/Cra.app build/dist/Cra.zip
+            printf '%s\n' "$API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+            NOTARY_API_KEY_PATH="$RUNNER_TEMP/AuthKey.p8" scripts/notarize.sh build/dist/Cra.zip build/Cra.app
+            rm -f "$RUNNER_TEMP/AuthKey.p8" build/dist/Cra.zip build/dist/Cra.zip.submission
+            # What a Mac that downloads it will decide.
+            spctl --assess --type execute --verbose=2 build/Cra.app
+          else
+            codesign --force --sign "Cra Local Signing" build/Cra.app
+            codesign --verify --strict build/Cra.app
+          fi
           ditto -c -k --keepParent build/Cra.app build/dist/Cra.zip
           CRA_UPDATE_URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE/Cra.zip" scripts/appcast.sh
 
