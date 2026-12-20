@@ -1,7 +1,7 @@
 import Foundation
 
 /// A group's header on Open folders on cards is Dia's (Dia 1.58): the folder's or group's icon, the name in semibold and a
-/// chevron right after it. Off, it is Arc's: a folder's glyph and medium name, and a Tidy Tabs group's grey name.
+/// chevron right after it. Off, it is Arc's: a folder's glyph and semibold name, and a Tidy Tabs group's grey name.
 extension TabGroupCards {
     /// The sidebar's groups: a folder, a ⌘-click group (a folder Settings ▸ Links ▸ "Group links you ⌘-click" made), a
     /// live folder, and a Tidy Tabs group.
@@ -18,8 +18,10 @@ extension TabGroupCards {
         /// An icon before the name: a folder's glyph, a live folder's mark, and on cards a Tidy Tabs group's folder
         /// glyph (#1093). Arc's Tidy Tabs name has none.
         public var icon: Bool
-        /// The name in semibold at the tabs' text size. Arc's folder name is medium, and Arc's Tidy Tabs name is
-        /// semibold at 13 pt in the space header's tone.
+        /// The name in semibold at the tabs' text size. Arc's folder name is semibold too: on the screen at 2x Arc
+        /// 1.178.2's "Apartments" is 157 px of ink and "Bookmarks" 148, where Cra's medium drew 153 and 145 and the
+        /// system font at 14 pt is 79.6 and 75.5 pt wide in semibold, 77.8 and 74.0 in medium (20 Dec 2026). Arc's Tidy
+        /// Tabs name is semibold at 13 pt in the space header's tone.
         public var semibold: Bool
         /// Dia's chevron right after the name, ⌄ open and › closed. Arc has none.
         public var chevron: Chevron?
@@ -69,13 +71,13 @@ extension TabGroupCards {
         }
         switch group {
         case .folder:
-            return Header(icon: true, semibold: false, chevron: nil, countOnHover: true, createFolder: false, close: false,
+            return Header(icon: true, semibold: true, chevron: nil, countOnHover: true, createFolder: false, close: false,
                           peekDots: true, boxOnHover: false)
         case .linkGroup:
-            return Header(icon: true, semibold: false, chevron: nil, countOnHover: false, createFolder: false, close: true,
+            return Header(icon: true, semibold: true, chevron: nil, countOnHover: false, createFolder: false, close: true,
                           peekDots: true, boxOnHover: false)
         case .liveFolder:
-            return Header(icon: true, semibold: false, chevron: nil, countOnHover: false, createFolder: false, close: false,
+            return Header(icon: true, semibold: true, chevron: nil, countOnHover: false, createFolder: false, close: false,
                           peekDots: true, boxOnHover: false)
         case .tidyTabs:
             return Header(icon: false, semibold: true, chevron: nil, countOnHover: false, createFolder: true, close: true,
