@@ -1,7 +1,8 @@
 # promise: #502
-# Arc's dark ⌘T bar shows the page through it: (26,26,26) over a black page, ≈ 47 over a white one. Cra's
-# tint over the bar's hudWindow material is CommandBarTones.panel: neutral 26 grey at 0.85 in dark (before
-# #502, (46,45,45) at 0.97 kept the bar at 45–50 over anything); the light bar keeps white at 0.94.
+# Arc's ⌘T bars show the page through them: the dark one reads 20 over a black page and 50 over a white one, the
+# light one 222 and 250 (Arc 1.178.2 in front, 19 Dec 2026; Arc 1.172's dark one read 26 and 47). Cra's tint over
+# the bar's material is CommandBarTones.panel: an 18 grey at 0.787 over hudWindow in dark (before #502, (46,45,45)
+# at 0.97 kept the bar at 45–50 over anything; then 26 at 0.85), white at 0.68 over popover in light (was 0.94).
 # CommandBarPanelTests holds the composite; this checks the bar draws that tint.
 budget rss=600 stalls50=10
 seed settings.json {"hasSeenImportPrompt": true, "toolbarDefaultMigrated": true, "showToolbar": false}
@@ -14,7 +15,7 @@ cra://commandbar?query=
 wait 1
 cra://debug?commandBarScope=state
 wait 1
-expect-log command bar scope state: none, fill default, panel #1A1A1A at 0\.85
+expect-log command bar scope state: none, fill default, panel #121212 at 0\.79
 cra://dismiss
 wait 1
 cra://debug?systemAppearance=light
@@ -23,7 +24,7 @@ cra://commandbar?query=
 wait 1
 cra://debug?commandBarScope=state
 wait 1
-expect-log command bar scope state: none, fill default, panel #FFFFFF at 0\.94
+expect-log command bar scope state: none, fill default, panel #FFFFFF at 0\.68
 cra://dismiss
 wait 1
 cra://debug?systemAppearance=system

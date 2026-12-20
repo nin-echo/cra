@@ -1,0 +1,15 @@
+# The centred ⌘L bar's corners are continuous curves, as Arc's are (Arc 1.178.2, 19 Dec 2026: the rim inside its 12 pt
+# corner straightens 19 pt along each edge), and the sidebar's address panel keeps its arcs
+# (CommandBarPlacement.continuousCorners). Cra drew arcs on both, which stop after the radius and read as a harder
+# corner under the dark bar's rim of light. `run` is how far along the top edge the drawn outline is still more than a
+# fiftieth of a point off the straight: 14 pt for the centred bar's continuous 11.5, where an arc of 11.5 gives 11.
+cra://open?url=${PAGE}?n=corners
+wait 3
+cra://debug?commandBarOpen=centred
+expect-log command bar open centred: drawn=centred opened=centred moving=0 fits=yes corners=continuous run=1[3-6]\.\d$
+cra://dismiss
+wait 1
+cra://debug?commandBarOpen=sidebar
+expect-log command bar open sidebar: drawn=compact opened=compact moving=0 fits=yes corners=round run=\d\.\d$
+cra://dismiss
+reject-log fault:
