@@ -180,6 +180,16 @@ public struct SidebarBackdrop: Equatable, Sendable {
                        vibrant: unused, darkGradient: darkGradient, oneColour: oneColour, macOSDark: true)
     }
 
+    /// The floating sidebar's ground on macOS Dark under a theme drawn over the material (a light gradient with its dark
+    /// text): the capture of what lies behind the panel, dimmed and lifted to 32 + 0.29 · backdrop. Arc 1.178.2's panel
+    /// lets twice as much of the page through as AppKit's dark material under 15 % white, which Cra matched with 73 +
+    /// 0.14 · backdrop (dim 0.804, lift 0.287): over a white page under the dark developer bar of (67,102,99) Arc's reads
+    /// (117,151,148) at the top where it reads (143,162,161) lower down, and Cra's read (127,157,155) there, 10 lighter,
+    /// and (125,155,153) over a black page. Against Cra's own panel over a white page with no bar, Arc's darkening under
+    /// the bar is 2.1 times Cra's at 30 points of three columns, and over the white page Arc's is 1 to 2 darker
+    /// (the screen at 2x, 20 Dec 2026).
+    public static let floatingDarkNative = SidebarBackdrop(source: .blur, dim: 0.665, liftTop: 0.1255, liftBottom: 0.1255)
+
     /// The white lift over the floating sidebar's material (dark hudWindow), light themes. Under
     /// Reduce transparency that material is its opaque dark fill, 38, which is Arc's floating panel
     /// under the space colour (GitHub #156: 156/64/72 at #F25E6B 0.8), so the lift goes.
