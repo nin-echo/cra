@@ -28,7 +28,9 @@ final class LibraryGlyphView: NSView {
     }
 
     /// The ink's opacity: Arc's resting tone, or nearly opaque while held (SidebarButtonPress).
-    var inkOpacity: CGFloat { SidebarButtonPress.glyphOpacity(resting: dark ? 0.55 : 0.26, pressed: pressed) }
+    var inkOpacity: CGFloat { SidebarButtonPress.glyphOpacity(resting: dark ? 0.55 : CGFloat(SpaceDock.buttonInk(front: front)), pressed: pressed) }
+    /// Cra is the app in front: the glyph takes the darker tone Arc's has there (SpaceDock.buttonInk).
+    var front = false { didSet { if front != oldValue { needsDisplay = true } } }
 
     override var isFlipped: Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
