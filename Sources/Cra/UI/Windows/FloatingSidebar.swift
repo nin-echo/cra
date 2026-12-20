@@ -1410,14 +1410,15 @@ final class FloatingSidebarController {
 
     private func renderedGround(_ pal: SpacePalette) -> SidebarBackdrop? {
         if let calibrated = calibratedGround(pal) { return calibrated }
-        // The native dark floating material stays active and adds a 15% white
-        // lift. Use its measured response on the same capture as the calibrated
-        // ground, but only where macOS Dark can switch between those two paths.
+        // Arc's floating sidebar on macOS Dark, on the same capture as the calibrated ground, only where macOS Dark
+        // can switch between those two paths: Arc's measured ground under a theme drawn over the material, and the
+        // docked sidebar's own (AppKit's dark material under 15 % white) under a dark imported theme (#1420).
         guard pal.vibrant, pal.macOSDark, !pal.glass, !ReduceTransparency.shared.isOn,
               shell.windowActive,
               SidebarBackdrop.floatingMaterialDark(paletteDark: pal.isDark, overMaterial: pal.solid,
                                                     lightMaterial: pal.lightMaterial) else { return nil }
-        let darkNative = SidebarBackdrop(source: .blur, dim: 0.804, liftTop: 0.287, liftBottom: 0.287)
+        let darkNative = pal.solid ? SidebarBackdrop.floatingDarkNative
+            : SidebarBackdrop(source: .blur, dim: 0.804, liftTop: 0.287, liftBottom: 0.287)
         return ground.canDraw(darkNative) ? darkNative : nil
     }
 
