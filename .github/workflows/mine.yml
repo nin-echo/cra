@@ -1,12 +1,14 @@
 name: Mine
 
-# A fork's own builds, so its installed copies update themselves (docs/release.md, "Updates"): upstream's newest
-# release merged into daily-driver, tested and built on GitHub's Mac, signed with the fork's one local identity
-# and published as a release of this repository with a Sparkle feed.
+# A fork's own builds, so its installed copies update themselves (docs/release.md, "Updates"): daily-driver rebased
+# onto upstream's latest main, tested and built on GitHub's Mac, signed with the fork's one local identity and
+# published as a release of this repository with a Sparkle feed. Main, not the newest release: the fork's owner
+# wants every build on upstream's latest, and the tests below are the gate a release would have been.
 #
-# The merge stays on the runner: the token can't push upstream's changes to workflow files. So a release is named
-# after both of its inputs (upstream's tag and daily-driver's commit), and a run whose release exists does nothing.
-# A merge conflict or a failing test stops the run, and GitHub mails that; the copies stay on the build they have.
+# The rebase stays on the runner: the token can't push upstream's changes to workflow files. So a release is named
+# after its inputs (upstream's newest release for the version, main's commit and daily-driver's), and a run whose
+# release exists does nothing. A conflict or a failing test stops the run, and GitHub mails that; the copies stay on
+# the build they have.
 #
 # Needs, in this repository (without them the run builds and tests, and publishes nothing):
 #   secrets  MINE_CERTIFICATE_P12, MINE_CERTIFICATE_PASSWORD  the "Cra Local Signing" identity. The Keychain item and
@@ -14,10 +16,12 @@ name: Mine
 #            SPARKLE_PRIVATE_KEY                              signs the update (vendor/sparkle/bin/generate_keys)
 #   variable SPARKLE_PUBLIC_KEY                               its public half, written into the app
 #   secret   CRA_GOOGLE_API_KEY (optional)                    the fork's own Safe Browsing key
-# The schedule runs only from the default branch.
+# The schedule runs only from the default branch. Once a day (03:47 in New York): upstream's main moves many times a
+# day, and every build is an update each copy installs, so a build per move would be four restarts a day. A day is
+# also how soon an engine release with Chromium's security fixes reaches the copies, as main pins it.
 on:
   schedule:
-    - cron: "47 */6 * * *"
+    - cron: "47 8 * * *"
   push:
     branches: [daily-driver]
     paths-ignore: ['**.md', 'docs/**']
@@ -38,6 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       upstream: ${{ steps.name.outputs.upstream }}
+      main: ${{ steps.name.outputs.main }}
       release: ${{ steps.name.outputs.release }}
       build: ${{ steps.name.outputs.build }}
     steps:
@@ -46,11 +51,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           upstream="$(gh release view -R VictorKildahl/cra --json tagName -q .tagName)"
+          main="$(gh api repos/VictorKildahl/cra/commits/main -q .sha)"
           commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/daily-driver" -q .sha)"
-          release="mine-$upstream-${commit:0:9}"
+          release="mine-$upstream-${main:0:7}-${commit:0:9}"
           build=true
           gh release view "$release" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && build=false
-          { echo "upstream=$upstream"; echo "release=$release"; echo "build=$build"; } >> "$GITHUB_OUTPUT"
+          { echo "upstream=$upstream"; echo "main=$main"; echo "release=$release"; echo "build=$build"; } >> "$GITHUB_OUTPUT"
           echo "$release: build=$build"
 
   build:
@@ -61,6 +67,7 @@ jobs:
     runs-on: xcode-27
     env:
       UPSTREAM: ${{ needs.check.outputs.upstream }}
+      MAIN: ${{ needs.check.outputs.main }}
       RELEASE: ${{ needs.check.outputs.release }}
       # The secrets context is not allowed in step `if`s, so resolve it once here.
       HAS_KEYS: ${{ secrets.MINE_CERTIFICATE_P12 != '' && secrets.SPARKLE_PRIVATE_KEY != '' && vars.SPARKLE_PUBLIC_KEY != '' }}
@@ -70,12 +77,13 @@ jobs:
           ref: daily-driver
           fetch-depth: 0
 
-      - name: Merge upstream's newest release
+      # The commit the check job named, not whatever main is by now, so the release's name says what is in it.
+      - name: Rebase onto upstream's main
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch https://github.com/VictorKildahl/cra.git "refs/tags/$UPSTREAM:refs/tags/$UPSTREAM"
-          git merge --no-edit "$UPSTREAM"
+          git fetch https://github.com/VictorKildahl/cra.git main
+          git rebase "$MAIN"
 
       - name: Cache the engine
         uses: actions/cache@v6
