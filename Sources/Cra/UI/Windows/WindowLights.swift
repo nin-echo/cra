@@ -5,6 +5,8 @@ import ObjectiveC
 /// grey until hovered): in colour while the window is the one in use, grey while it isn't, and in colour with their symbols
 /// under the pointer either way. AppKit already draws a window's own buttons like that; this is for the floating sidebar,
 /// whose panel carries the browser window's buttons (FloatingTrafficLights) and answers for that window.
+/// In this fork the browser window's and that panel's lights rest as Arc's muted discs over whatever AppKit draws
+/// (MutedWindowLights), so this colour is what shows while the pointer is over them.
 enum WindowLights {
     /// What macOS 26's glass buttons ask their window before drawing in colour.
     static let glassAsk = NSSelectorFromString("_hasActiveAppearanceIgnoringKeyFocus")
