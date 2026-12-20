@@ -230,7 +230,7 @@ final class CombineDropPreview: NSView {
         label.stringValue = item.displayTitle
         label.textColor = colors.textPrimary
         // HStack(spacing: 8) after 8 pt, Spacer(minLength: 2), 4 pt trailing.
-        let x = SplitRowMetrics.cellInset + SplitRowMetrics.favicon + CraMetrics.favicon + 11
+        let x = SplitRowMetrics.cellInset + SplitRowMetrics.favicon + CraMetrics.favicon + CraMetrics.iconToTitle
         label.frame = NSRect(x: x - SidebarText.inset, y: (h - 17) / 2, width: max(0, width - x - 14) + 2 * SidebarText.inset, height: 17)
         v.addSubview(label)
         return v

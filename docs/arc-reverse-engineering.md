@@ -6803,6 +6803,34 @@ The owner's captures of Arc beside Cra on the same grounds; the numbers are in t
   from a display link (`&live=`) missed no frame of 359 at 60 Hz before or after, so the cost showed only beside
   other work on the main thread.
 
+## The window's lights, the empty card on Dark and where a row's name sits (Arc 1.178.2, 20 Dec 2026)
+
+From the owner's captures of Arc in front on the screen at 2x. Cra's side was read off its own layer tree
+(`cra://debug?snapshot=NSThemeFrame&out=<file>`), which needs no screen: it holds everything Cra draws and nothing a
+material takes from behind the window, and on Dark it reads about 9 darker than the screen. So compare what a thing
+adds to the ground beside it, or where its ink sits, not its colour.
+
+- Traffic lights (`WindowLightsLook`): at rest each is a muted disc, black 0.10 to 6 pt from the middle of the 14 pt
+  button, then a ring 1 pt wide in the light's own rim colour at 0.085. Averaged by distance from the middle, Arc's
+  close light on the Light sidebar reads −18, −22, −20 inside, then −9, −17, −16, then +3, −12, −11 and +1, −10, −8 in
+  the ring; Cra's −18, −22, −21, then −8, −17, −17, then +3, −12, −13 and +2, −7, −7. The pointer over the three
+  brings AppKit's own back. macOS 26 draws a button through a view it hosts in it, which Cra hides at rest; a button's
+  `isTransparent` and a mask on its layer did nothing there.
+- The empty card on Dark (`CardVeil.noTabCard`): against the window's margin beside it, on strips 400 px long, Arc's
+  card adds (11, 11, 8) to a blue ground of (160, 160, 199) and (9, 11, 10) to a pastel one of (206, 183, 187): a
+  veil of white at 0.11 to 0.15, the same on both. Cra's 0.08 / (1 − lightness) made 0.27 of the blue one, 15 lighter
+  than Arc's on the screen. On Light Arc's reads 0.68; Cra keeps 0.65.
+- A row's name starts 54 px after its icon's left edge in Arc, on a tab, a folder and "New Tab" alike
+  (`CraMetrics.iconToTitle`). Cra's names started 56 px after it and "New Tab" 52.
+- A long name at rest ends 17.5 pt before the fill's end in Arc, and 13 pt before the ✕ on a hovered row
+  (`TabRowTrailing.restingTail`, `nameAir`). Both are where a letter happened to end, so the limit is up to a letter
+  further: Cra takes the middle of each, and then cuts "Trick Dog Title - Trick Descripti…" and "Nonimmigrant Visa -
+  Instruc…" at Arc's letter, the second with its dots on Arc's pixels.
+- A folder's name is 1 to 2 % wider in Arc at the same weight of ink. Not found why; not changed.
+- The top 55 pt of the floating sidebar on macOS Dark over a white page is 9 darker in Arc on the teal space and
+  not on the blue one over an empty page: the sidebar's material takes what lies behind it. A layer tree holds no
+  material, so this one waits for an unlocked screen.
+
 ## The floating sidebar on macOS Light (Arc 1.178.2, macOS 27.4 Light, 19 Dec 2026)
 
 Arc and Cra in the same state: the sidebar hidden, held out over a window with no tab (#483), the window in front,
