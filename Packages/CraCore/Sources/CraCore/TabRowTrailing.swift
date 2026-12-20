@@ -12,9 +12,12 @@ public enum TabRowTrailing {
     /// Between two trailing controls.
     public static let controlGap: CGFloat = 11
     /// The name's box (before `SidebarText.inset` widens the label) to the first control: 13 pt of
-    /// air from the label's box, as in Arc (GitHub #243). It was 26, a gap kept from when a 22 pt
-    /// "back to pinned page" button also sat before the close button.
-    public static let nameGap: CGFloat = 15
+    /// air from the name to the ✕ itself, as in Arc (GitHub #243), which is 11 pt across in its 24 pt
+    /// button, so 6.5 pt to the button. It was 15, which left 21.5 pt to the ✕: on the same hovered tab
+    /// at 2x Arc 1.178.2 cut "Nonimmigrant Visa - Instruc…" 26 pixels before the ✕ and Cra "… Instr…" 56
+    /// before it (19 Dec 2026). Before #243 it was 26, a gap kept from when a 22 pt "back to pinned
+    /// page" button also sat before the close button.
+    public static let nameGap: CGFloat = 6.5
     /// The name's box to the row's end with no control shown.
     public static let restingTail: CGFloat = 21
 

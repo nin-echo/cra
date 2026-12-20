@@ -36,9 +36,11 @@ public enum SidebarTones {
     /// A tab row's ✕ and its speaker. Dark themes: Arc's row ✕ measured at white 0.6, its other glyphs 0.55 (29 Oct,
     /// with Arc in front). Light themes: Cra drew them at black 0.26, the tone Arc's header glyphs take only while Arc is
     /// in the background, which read faint on a selected row (#1790). Proposed: black 0.59, the tone the same glyphs
-    /// take with Arc in front. Not measured on a light Arc row.
+    /// take with Arc in front. Measured since on a light Arc row (Arc 1.178.2, 19 Dec 2026, the owner's 2x capture of a
+    /// hovered tab beside Cra's): Arc's ✕ reads (76,67,66) on its (175,159,154) hover fill, 0.57 of the way to black,
+    /// where Cra's at 0.59 read (57,49,47) on (172,149,144), 0.67. So the ✕ is black 0.50; the speaker was not in it.
     public static func rowGlyph(dark: Bool, close: Bool) -> Tone {
-        dark ? Tone(white: true, alpha: close ? 0.6 : 0.55) : Tone(white: false, alpha: 0.59)
+        dark ? Tone(white: true, alpha: close ? 0.6 : 0.55) : Tone(white: false, alpha: close ? 0.50 : 0.59)
     }
 
     /// ↓ Clear on the line above Today at rest, its arrow and its word. Arc 1.176.0: about white 0.29 over a dark space's

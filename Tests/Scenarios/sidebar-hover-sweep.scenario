@@ -1,0 +1,17 @@
+# The pointer crossing the sidebar's rows keeps up with the screen. A tab's ✕ and a closed folder's count were hidden,
+# shown, added and removed as views on every row, and each such change made AppKit work out the window's opaque region
+# again and hold the frame for the window server: a change of row took 4 ms on average and 17 at worst on 29 rows
+# (19 Dec 2026). They fade through their layers now (SidebarHoverControls): 1.4 ms and 6. The sweep takes the pointer
+# down the rows and back, lays each step out and hands it to Core Animation; the ✕ still shows on the hovered row.
+budget rss=700 stalls50=10
+cra://open?url=${PAGE}?n=sweep1
+cra://open?url=${PAGE}?n=sweep2
+cra://open?url=${PAGE}?n=sweep3
+cra://open?url=${PAGE}?n=sweep4
+cra://open?url=${PAGE}?n=sweep5
+cra://open?url=${PAGE}?n=sweep6
+wait 3
+cra://debug?hoverSweep=warm&rounds=2
+cra://debug?hoverSweep=budget&rounds=5
+expect-log sidebar hover sweep budget: rows=\d+ steps=\d+ mean=[0-2]\.\d\d p95=\d\.\d\d max=\d+\.\d\d over4=\d+ over8=0$
+reject-log fault:
