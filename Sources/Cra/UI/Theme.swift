@@ -1040,6 +1040,10 @@ enum CraMetrics {
     /// A tab, folder, split or New Tab row's title: Arc's 14 pt, Settings ▸ Tabs ▸ Text size makes it smaller.
     static var titleSize: CGFloat { SidebarDensitySetting.current.textSize }
     static let favicon: CGFloat = 16
+    /// From a row's icon to its title. In Arc 1.178.2 a tab's and a folder's title and "New Tab" all start 54 px after
+    /// the icon's left edge at 2x (19 Dec 2026, the same rows side by side). Cra's titles started 56 px after it, at
+    /// 11 pt, and "New Tab" 52, at 9, so the two did not line up either.
+    static let iconToTitle: CGFloat = 10
     /// A nested row's step in (Arc 1.171, measured at 1x: favicon 26 → 42, text 45 → 61; GitHub #139).
     static let indent: CGFloat = 16
     /// Arc 1.171 at 1x (GitHub #139): a row's fill starts 8 pt in from the sidebar's edge and its

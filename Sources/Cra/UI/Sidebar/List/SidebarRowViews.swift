@@ -3222,7 +3222,7 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
         glyph.frame = NSRect(x: x, y: (h - 20) / 2, width: CraMetrics.favicon, height: 20)
         // Where a tab's favicon sits in its row.
         favicon?.frame = NSRect(x: x, y: (h - CraMetrics.favicon) / 2, width: CraMetrics.favicon, height: CraMetrics.favicon)
-        x += CraMetrics.favicon + 11
+        x += CraMetrics.favicon + CraMetrics.iconToTitle
         var right = bounds.width
         if let a = accessory {
             let s = a.frame.size
@@ -3604,7 +3604,7 @@ final class SplitRowView: SidebarRowView, NSTextFieldDelegate, ArcTooltipTarget 
             var x = CraMetrics.rowLeading + CGFloat(m.depth) * CraMetrics.indent
             countBadge.frame = NSRect(x: x, y: (h - CraMetrics.favicon) / 2, width: CraMetrics.favicon, height: CraMetrics.favicon)
             iconView.frame = countBadge.frame
-            x += CraMetrics.favicon + 11
+            x += CraMetrics.favicon + CraMetrics.iconToTitle
             let right = button?.minX ?? bounds.width - 6
             let th = titleLabel.intrinsicContentSize.height
             titleLabel.frame = NSRect(x: x - SidebarText.inset, y: (h - th) / 2, width: max(0, right - 4 - x) + 2 * SidebarText.inset, height: th)
@@ -3929,7 +3929,7 @@ final class SplitCellView: NSView, ArcTooltipTarget {
             right = close.frame.minX
         }
         let th = titleLabel.intrinsicContentSize.height
-        let x = fx + CraMetrics.favicon + 11
+        let x = fx + CraMetrics.favicon + CraMetrics.iconToTitle
         titleLabel.frame = NSRect(x: x - SidebarText.inset, y: (h - th) / 2, width: max(0, right - 4 - x) + 2 * SidebarText.inset, height: th)
     }
 
@@ -3972,7 +3972,7 @@ final class LiveStatusRowView: SidebarRowView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    static func leading(depth: Int) -> CGFloat { CraMetrics.rowLeading + CGFloat(depth) * CraMetrics.indent + CraMetrics.favicon + 11 }
+    static func leading(depth: Int) -> CGFloat { CraMetrics.rowLeading + CGFloat(depth) * CraMetrics.indent + CraMetrics.favicon + CraMetrics.iconToTitle }
 
     static func height(_ m: LiveStatusModel, width: CGFloat) -> CGFloat {
         let w = max(1, width - leading(depth: m.depth) - 10)
@@ -4156,7 +4156,7 @@ final class InstantLinksRowView: SidebarRowView {
         CATransaction.setDisableActions(true)
         spinner.position = CGPoint(x: x + CraMetrics.favicon / 2, y: h / 2)
         CATransaction.commit()
-        let textX = x + CraMetrics.favicon + 11
+        let textX = x + CraMetrics.favicon + CraMetrics.iconToTitle
         var right = bounds.width - TabRowTrailing.endInset
         if showsClose {
             let s = closeButton.size
@@ -5110,7 +5110,7 @@ final class GroupHeaderRowView: SidebarRowView {
         if let g = glyph {
             // Where a folder's glyph and name sit (FolderRowView).
             g.frame = NSRect(x: x, y: (h - 20) / 2, width: CraMetrics.favicon, height: 20)
-            x += CraMetrics.favicon + 11
+            x += CraMetrics.favicon + CraMetrics.iconToTitle
         }
         let th = titleLabel.intrinsicContentSize.height
         titleLabel.frame = NSRect(x: x - SidebarText.inset, y: (h - th) / 2, width: max(0, right - 8 - x) + 2 * SidebarText.inset, height: th)
