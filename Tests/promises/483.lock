@@ -1,4 +1,4 @@
-#483   Packages/CraCore/Tests/CraCoreTests/CardVeilTests.swift::aWindowWithNoTabShowsAWhiteCard  7125f63e4fea
+#483   Packages/CraCore/Tests/CraCoreTests/CardVeilTests.swift::aWindowWithNoTabShowsAWhiteCard  56fe030fd5d3
 #483   Packages/CraCore/Tests/CraCoreTests/CardVeilTests.swift::anEmptyPaneKeepsItsFaintVeil  6d08fa132b39
 #483   Packages/CraCore/Tests/CraCoreTests/SidebarPresentationTests.swift::aSelectedTabEndsTheHold  3db96da6de97
 #483   Packages/CraCore/Tests/CraCoreTests/SidebarPresentationTests.swift::aWindowWithNoTabHoldsItsHiddenSidebarOpen  ce85f566ef6e
@@ -6,6 +6,6 @@
 #483   Tests/FloatingSidebarTests.swift::dockingARevealedSidebarCanBeSuperseded  396e400e26b7
 #483   Tests/FloatingSidebarTests.swift::dockingFromHeldOpenHasOneOwner  79224a679332
 #483   Tests/FloatingSidebarTests.swift::heldOpenComesOutInPlace  cecb3cc9f3a7
-#483   Tests/Scenarios/empty-window-card.scenario  6c98b7ac2308
+#483   Tests/Scenarios/empty-window-card.scenario  bd8a32ff743e
 #483   Tests/Scenarios/sidebar-dock-floating.scenario  6773f52549d7
 #483   Tests/Scenarios/sidebar-empty-held-open.scenario  6a29debe38e4

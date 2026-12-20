@@ -3,4 +3,4 @@
 #1702  Packages/CraCore/Tests/CraCoreTests/IncognitoLookTests.swift::anIncognitoWindowsEmptyCardStaysDark  e81001ebc6df
 #1702  Tests/Scenarios/incognito-window-fullscreen-straight-in.scenario  6b7542db128c
 #1702  Tests/Scenarios/incognito-window-no-blank-tab.scenario  bd562a5a6950
-#1702  Tests/Scenarios/incognito-window-stays-dark.scenario  447e512318e6
+#1702  Tests/Scenarios/incognito-window-stays-dark.scenario  e709dd09916c

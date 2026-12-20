@@ -1,6 +1,6 @@
 # promise: #669
 # A window with no tab shows Arc's card as Arc's appearance says, not as dark as the theme's colours read: white
-# (0.65) on Light, faint on Dark, a light theme too; Cra gave a light theme the white card on a dark Mac. On Dark the
+# (0.68) on Light, faint on Dark, a light theme too; Cra gave a light theme the white card on a dark Mac. On Dark the
 # veil is 0.125 whatever the theme, as Arc 1.178.2's card reads against the window's margin beside it (19 Dec 2026):
 # it was 0.35 on a pastel, from Arc 1.174 over a white backdrop. The pastel space is on Auto (it follows macOS); the
 # navy one is set to Dark.
@@ -12,7 +12,7 @@ wait 1
 cra://debug?systemAppearance=light
 wait 1
 cra://debug?emptyCard=pastel-light
-expect-log empty card pastel-light: veil=0\.65 shadow=1
+expect-log empty card pastel-light: veil=0\.68 shadow=1
 cra://debug?systemAppearance=dark
 wait 1
 cra://debug?emptyCard=pastel-dark

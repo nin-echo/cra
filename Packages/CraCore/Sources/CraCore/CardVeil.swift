@@ -4,7 +4,7 @@ import Foundation
 ///
 /// A window with no tab shows a white card, in the same inset and with the same shadow as a
 /// page's: measured on Arc screenshots in light and dark spaces (17 Nov 2026), the card is the
-/// colour beside it under white at about 0.65 to 0.68 light and 0.10 dark (0.125 in Arc 1.178.2). An empty pane (a tab
+/// colour beside it under white at about 0.65 to 0.68 light (0.68 in Arc 1.178.2) and 0.10 dark (0.125 there). An empty pane (a tab
 /// whose page isn't there) is fainter: the gradient plus about +9/+11/+12 per channel, a white
 /// veil at about 0.2 (Arc 1.170, Victor theme, 2x).
 public enum CardVeil {
@@ -12,12 +12,13 @@ public enum CardVeil {
     ///   - noTab: the window's card with no tab selected, rather than a pane's card.
     ///   - dark: the space's theme is on its dark half.
     public static func white(noTab: Bool, dark: Bool) -> Double {
-        noTab ? (dark ? 0.125 : 0.65) : (dark ? 0.08 : 0.2)
+        noTab ? (dark ? 0.125 : 0.68) : (dark ? 0.08 : 0.2)
     }
 
     /// The card of a window with no tab. It follows Arc's appearance, not how dark the theme's colours are (issue #669:
     /// Cra keyed it on the theme, so a light theme on a dark Mac got a white card where Arc's stays faint): on Light
-    /// white over the theme at about 0.68 (Cra keeps #483's 0.65), on Dark at 0.125.
+    /// white over the theme at 0.68, on Dark at 0.125. #483's 0.65 read (221, 226, 240) on a blue space on the screen where
+    /// Arc 1.178.2's card reads (226, 229, 242) (20 Dec 2026).
     ///
     /// Dark was the theme with 20/255 added on every channel, 0.08 / (1 − lightness) as a veil and up to 0.35 on a
     /// pastel, from Arc 1.174's card against its sidebar over a white backdrop (21 Nov 2026). Arc 1.178.2's card

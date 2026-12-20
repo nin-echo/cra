@@ -1,6 +1,6 @@
 # An Incognito window stays dark, as Arc's does, whatever macOS or View ▸ Appearance say: its card with no tab keeps
 # Arc's faint veil over the dark Incognito colours and its command bar is dark. Under View ▸ Appearance ▸ Light, Cra 1.0
-# drew that card white (veil 0.65, a light grey beside the dark sidebar) and the bar light; on a Mac set to Light the
+# drew that card white (veil 0.68, a light grey beside the dark sidebar) and the bar light; on a Mac set to Light the
 # bar was light too (#1702, after ⇧⌘N from full screen). A normal window keeps following View ▸ Appearance. pixel= is
 # the middle of the bar's own window as the window server has it: 383838 dark, EDEDED light on macOS 26.7.
 # promise: #1702
@@ -39,7 +39,7 @@ wait 2
 cra://action/closeTab
 wait 1
 cra://debug?emptyCard=normal-forced-light
-expect-log empty card normal-forced-light: veil=0\.65 shadow=1
+expect-log empty card normal-forced-light: veil=0\.68 shadow=1
 cra://action/newTab
 wait 1
 cra://debug?commandBarLook=normal-forced-light

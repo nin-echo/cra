@@ -6,7 +6,7 @@ struct CardVeilTests {
     /// A window with no tab shows a white card in Arc. Cra drew no card there at all.
     @Test(.bug("https://github.com/VictorKildahl/cra/issues/483"))
     func aWindowWithNoTabShowsAWhiteCard() {
-        #expect(CardVeil.white(noTab: true, dark: false) == 0.65)
+        #expect(CardVeil.white(noTab: true, dark: false) == 0.68)
         #expect(CardVeil.white(noTab: true, dark: true) == 0.125)
     }
 
@@ -22,8 +22,8 @@ struct CardVeilTests {
     @Test(.bug("https://github.com/VictorKildahl/cra/issues/669"))
     func aWindowWithNoTabFollowsArcsAppearance() {
         let pastel = CardVeil.lightness(of: ["#FFCBD1"]), navy = CardVeil.lightness(of: ["#26456B"])
-        #expect(CardVeil.noTabCard(light: true, groundLightness: pastel) == 0.65)
-        #expect(CardVeil.noTabCard(light: true, groundLightness: navy) == 0.65)
+        #expect(CardVeil.noTabCard(light: true, groundLightness: pastel) == 0.68)
+        #expect(CardVeil.noTabCard(light: true, groundLightness: navy) == 0.68)
         // On Dark a light theme's card is faint, not white.
         #expect(CardVeil.noTabCard(light: false, groundLightness: pastel) < 0.2)
         // A navy ground of 103 got + 22 in Arc 1.174.
