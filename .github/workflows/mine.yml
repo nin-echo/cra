@@ -6,9 +6,15 @@ name: Mine
 # wants every build on upstream's latest, and the tests below are the gate a release would have been.
 #
 # The rebase stays on the runner: the token can't push upstream's changes to workflow files. So a release is named
-# after its inputs (upstream's newest release for the version, main's commit and daily-driver's), and a run whose
-# release exists does nothing. A conflict or a failing test stops the run, and GitHub mails that; the copies stay on
-# the build they have.
+# after its inputs (upstream's newest release for the version, the Chromium its main pins, main's commit and
+# daily-driver's). A conflict or a failing test stops the run, and GitHub mails that; the copies stay on the build
+# they have.
+#
+# When it builds (the check job; every build is an update each copy installs, and with a self-signed identity a
+# Keychain question after it, so not on every move of main, which moves many times a day):
+#   - daily-driver moved, or the run was started by hand;
+#   - upstream released, or its main pins another Chromium: that is how Chrome's security fixes arrive, about weekly;
+#   - otherwise once main has moved and the last build is two weeks old.
 #
 # Needs, in this repository (without them the run builds and tests, and publishes nothing):
 #   secrets  MINE_CERTIFICATE_P12, MINE_CERTIFICATE_PASSWORD  the "Cra Local Signing" identity. The Keychain item and
@@ -16,9 +22,8 @@ name: Mine
 #            SPARKLE_PRIVATE_KEY                              signs the update (vendor/sparkle/bin/generate_keys)
 #   variable SPARKLE_PUBLIC_KEY                               its public half, written into the app
 #   secret   CRA_GOOGLE_API_KEY (optional)                    the fork's own Safe Browsing key
-# The schedule runs only from the default branch. Once a day (03:47 in New York): upstream's main moves many times a
-# day, and every build is an update each copy installs, so a build per move would be four restarts a day. A day is
-# also how soon an engine release with Chromium's security fixes reaches the copies, as main pins it.
+# The schedule runs only from the default branch. It looks once a day (03:47 in New York), so a new Chromium reaches
+# the copies within a day of upstream's main pinning it; most days it finds nothing to build.
 on:
   schedule:
     - cron: "47 8 * * *"
@@ -52,12 +57,25 @@ jobs:
         run: |
           upstream="$(gh release view -R VictorKildahl/cra --json tagName -q .tagName)"
           main="$(gh api repos/VictorKildahl/cra/commits/main -q .sha)"
+          # The Chromium upstream's main builds on, as scripts/fetch-engine.sh pins it there.
+          engine="$(gh api repos/VictorKildahl/cra/contents/scripts/fetch-engine.sh -H "Accept: application/vnd.github.raw" \
+            | sed -n 's/^ENGINE_VERSION="${ENGINE_VERSION:-\([0-9.]*\)}"$/\1/p')"
+          [ -n "$engine" ] || { echo "upstream's scripts/fetch-engine.sh names no ENGINE_VERSION" >&2; exit 1; }
           commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/daily-driver" -q .sha)"
-          release="mine-$upstream-${main:0:7}-${commit:0:9}"
-          build=true
-          gh release view "$release" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 && build=false
+          release="mine-$upstream-$engine-${main:0:7}-${commit:0:9}"
+          latest="$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName 2>/dev/null || true)"
+          made="$(gh release view -R "$GITHUB_REPOSITORY" --json createdAt -q .createdAt 2>/dev/null || echo 1970-01-01)"
+          age=$(( ($(date +%s) - $(date -d "$made" +%s)) / 86400 ))
+          why=""
+          if [ "$latest" = "$release" ]; then why=""
+          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then why="started by hand"
+          elif [ "${latest##*-}" != "${commit:0:9}" ]; then why="daily-driver moved"
+          elif [ "${latest#"mine-$upstream-$engine-"}" = "$latest" ]; then why="upstream released, or pins another Chromium ($engine)"
+          elif [ "$age" -ge 14 ]; then why="upstream's main moved and the last build is $age days old"
+          fi
+          build=false; [ -n "$why" ] && build=true
           { echo "upstream=$upstream"; echo "main=$main"; echo "release=$release"; echo "build=$build"; } >> "$GITHUB_OUTPUT"
-          echo "$release: build=$build"
+          echo "$release (latest: ${latest:-none}, $age days old): build=$build ${why:+($why)}"
 
   build:
     name: Build, sign, publish
