@@ -1,0 +1,44 @@
+# The fork's Settings window is Arc's (Arc 1.178.2, the owner's captures of 20 Dec 2026): 684 × 650, eight tabs, each
+# with Arc's rows only. ⌘, opens it on its first tab every time; a pane name opens the tab that holds its rows; a
+# place Arc's window has no tab for (Agents) and Advanced ▸ All Cra Settings… open upstream's window instead, and only
+# one of the two is up. At the first launch the settings it has no row for go back to their defaults, the old ones
+# kept beside settings.json (ArcSettingsReset). Every other scenario runs with upstream's window (scripts/scenario.sh).
+budget rss=600 stalls50=10
+env CRA_ALL_SETTINGS=0
+seed settings.json {"hasSeenImportPrompt": true, "toolbarDefaultMigrated": true, "newTabsAtTop": false, "splitGrid": true}
+cra://open?url=${PAGE}?n=arc-settings
+expect-log loaded 127\.0\.0\.1 \(HTTP 200\)
+expect-log arc settings: hidden settings at their defaults \(changed\), the old ones in settings\.before-arc-defaults\.json$
+wait 1
+cra://debug?arcSettings=before
+expect-log arc settings before: closed all=0
+cra://action/settings
+wait 1
+cra://debug?arcSettings=opened
+expect-log arc settings opened: tab=account size=684x650 shown=1 title="[^"]+" all=0 front=arc$
+cra://debug?settingsPane=profiles
+wait 1
+cra://debug?arcSettings=profiles
+expect-log arc settings profiles: tab=profiles size=684x650 shown=1 title="Profiles" all=0 front=arc$
+cra://debug?settingsPane=links
+wait 1
+cra://debug?arcSettings=links
+expect-log arc settings links: tab=links size=684x650 shown=1 title="Links" all=0 front=arc$
+cra://debug?settingsPane=advanced
+wait 1
+cra://debug?arcSettings=advanced
+expect-log arc settings advanced: tab=advanced size=684x650 shown=1 title="Advanced" all=0 front=arc$
+# Agents has no tab in Arc's window: upstream's opens, and the fork's closes.
+cra://debug?settingsPane=agents
+wait 1
+cra://debug?arcSettings=agents
+expect-log arc settings agents: tab=advanced size=684x650 shown=0 title="Advanced" all=1 front=all$
+# ⌘, again: the fork's window, on its first tab, and upstream's gone.
+cra://action/settings
+wait 1
+cra://debug?arcSettings=again
+expect-log arc settings again: tab=account size=684x650 shown=1 title="[^"]+" all=0 front=arc$
+# Advanced ▸ All Cra Settings…
+cra://debug?arcSettings=all&all=1
+expect-log arc settings all: tab=account size=684x650 shown=0 title="[^"]+" all=1 front=all$
+reject-log fault:

@@ -89,6 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         guard !bootstrapped else { return }
         bootstrapped = true
         NSApp.setActivationPolicy(.regular)
+        ArcSettings.resetHiddenOnce(store)
         // A crash on an Objective-C exception names it in the report: macOS 27 drops it from views that throw in
         // layout (crash-window-layout-exception).
         if !craInstallExceptionDiagnostics() { CraLog.note("crash reports: AppKit's _crashOnException: changed, exceptions go unnamed") }
@@ -3077,8 +3078,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             }
         case "essentialShortcuts":
             EssentialShortcutsWindow.shared.show(bindings: bindings) { [weak self] in
-                self?.showSettingsWindow()
-                self?.settingsController?.show(SettingsPlace(.shortcuts))
+                self?.showSettingsWindow(on: SettingsPlace(.shortcuts))
             }
         case "revealData": NSWorkspace.shared.activateFileViewerSelecting([AppPaths.supportDir])
         // Arc's Release Notes (#1025): Cra's, in a new tab, from the Help menu or the ⌘T bar.
@@ -3214,6 +3214,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             if let direction = SplitPaneFocus.Direction(action: id) { main.focusSplitPane(direction) }
         case "settings": showSettingsWindow()
         case "quickActions":
+            ArcSettings.showAllNext()
             showSettingsWindow()
             settingsController?.showQuickActions()
         // Arc's Share Arc opens "Share Arc with a friend" on the browser window; Cra's opens Share Cra with a Friend on a
@@ -3305,6 +3306,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// Settings opened on `tab` (the command bar's Search Settings… opens Profiles, where the engine and the
     /// suggestions switch are since #372; it opened Advanced before, #314).
     func showSettingsWindow(on place: SettingsPlace) {
+        if ArcSettings.takes(self, place: place) { return }
         showSettingsWindow()
         settingsController?.show(place)
     }
@@ -3312,6 +3314,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// Settings ▸ Shortcuts with `action` chosen (Use Both's "Edit the shortcut", #374).
     func showShortcutSettings(_ action: String) {
         CraLog.note("settings: Shortcuts on \(action)")
+        if ArcSettings.takes(self, shortcut: action) { return }
         showSettingsWindow()
         settingsController?.showShortcut(action)
     }
@@ -3384,6 +3387,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
             }
         }
         leaveMenuBarForWindow()
+        // The fork's window, Arc's eight tabs, stands in front of this one (ArcSettings).
+        if ArcSettings.takes(self) { return }
         settingsController?.showFirstTabIfClosed()
         settingsController?.didShow()
         settingsWindow?.makeKeyAndOrderFront(nil)

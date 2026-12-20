@@ -755,3 +755,14 @@ struct SettingsScrollView<Content: View>: View {
         }
     }
 }
+
+/// The fork's Settings window (ArcSettingsWindowController) shows Arc's rows only: a pane it shares with this window
+/// leaves its other rows out while this is set.
+private struct ArcSettingsOnlyKey: EnvironmentKey { static let defaultValue = false }
+
+extension EnvironmentValues {
+    var arcSettingsOnly: Bool {
+        get { self[ArcSettingsOnlyKey.self] }
+        set { self[ArcSettingsOnlyKey.self] = newValue }
+    }
+}

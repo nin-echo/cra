@@ -11,6 +11,7 @@ struct ProfilesPane: View {
     let nav: SettingsNavigation
     let actions: SettingsActions
     @Environment(SidebarStore.self) private var store
+    @Environment(\.arcSettingsOnly) private var arcOnly
     /// The profile on the right; nil is Default.
     @State private var selected: UUID?
     /// Bumped when the spell check switch writes Chromium's pref, so the row reads it again (#715).
@@ -137,12 +138,14 @@ struct ProfilesPane: View {
                 SettingsCardRow { Text("New documents").font(.system(size: 13)).fixedSize() } trailing: { documentPicker(profileID) }
                 SettingsCardDivider()
                 SettingsCardRow { Text("Download location").font(.system(size: 13)).fixedSize() } trailing: { downloadPicker(profileID) }
-                SettingsCardDivider()
-                // Not in Arc's card: the website languages are Chromium's, per profile (#209).
-                languageRow(profileID: profileID)
-                SettingsCardDivider()
-                // Not in Arc's card either: Chromium's spell check, per profile (#715).
-                spellCheckRow(profileID: profileID)
+                if !arcOnly {
+                    SettingsCardDivider()
+                    // Not in Arc's card: the website languages are Chromium's, per profile (#209).
+                    languageRow(profileID: profileID)
+                    SettingsCardDivider()
+                    // Not in Arc's card either: Chromium's spell check, per profile (#715).
+                    spellCheckRow(profileID: profileID)
+                }
             }
             .padding(.top, 9)
 
@@ -153,7 +156,7 @@ struct ProfilesPane: View {
                     dataRow(page, profileID: profileID)
                 }
             }
-            if profileID == nil, ArcProfileRebuilder.isAvailable {
+            if profileID == nil, ArcProfileRebuilder.isAvailable, !arcOnly {
                 // Spaces an Arc import left on Default, back on their Arc profiles (#131).
                 Button("Rebuild from Arc…") { actions.rebuildArcProfiles() }
                     .help("Put spaces imported from Arc back on the profiles they use in Arc, with their sign-ins and extensions.")
