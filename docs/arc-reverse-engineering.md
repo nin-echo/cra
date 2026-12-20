@@ -6740,10 +6740,23 @@ the reporter's spaces, with Arc's own themes in Cra's profile.
   `.hudWindow` under 35 % white, fitted with the Mac in Dark mode, and the dark material under the navy space.
   `SidebarBackdrop.floatingLiftOnMacOSLight` (0.88, tried live with `cra://debug?lift=`: 0.35, 0.9, 0.92 and 1 on
   each space) and `floatingMaterialDark(macOSDark:)`.
-- Still off: a gradient's lower half. The third colour is stronger in Cra than in Arc: at 90 % down the teal space
-  reads 209/181/169 where Arc's is 211/189/184, the blue one 148/191/214 where Arc's is 157/189/216. With the third
-  colour taken out Cra reads 226/198/214 there, so Arc's share of it is between a half and nine tenths of Cra's,
-  not the same in each channel. `SpaceGradient.overlayLayerOpacity` gives the overlay more than its opaque share
-  over a see-through base; Arc may lay the finished gradient over the ground as one. Not settled.
+- A gradient's lower half (same captures, same day; 50 points of each sidebar, 5 pt in from each edge, Display P3
+  values with the theme's colours taken to P3 first: fitted as sRGB the blue space gave a yellow ground and no answer):
+  - Arc lays the third colour over the first two as see-through as they are: its layer's opacity is the theme's own
+    (`solidAlpha(intensity)`, 0.57 and 0.65 here) times the overlay's curve. Solved row by row with Cra's own layer
+    under it, Arc's reads 0.36–0.41 at 70–82 % down the teal space (the rule: 0.41–0.45) and 0.50–0.63 down the blue
+    one (0.47–0.52). Cra kept the overlay's opaque share of the tint, 0.59–0.72 there, so the lower half went to the
+    third colour (sand, cyan) where Arc's still shows the second (pink, violet). `SpaceGradient.overlayLayerOpacity`.
+  - The floating sidebar shows the window's gradient: from its left edge to its right Arc's colour moves 4.4/−2.7/−0.9
+    (teal) and 4.1 in red (blue), what the window's axis gives (3.9) and 0.55 of what the sidebar's own gives (6.2).
+    Cra's panel ran the gradient to its own corner, so its bottom left was all the second colour where Arc's is 0.68
+    of the way on a 1280×1410 window. `SpaceGradient.unitEnd(window:)`, read by the panel's PagedGradientView.
+  - Cra's capture with both changes worked back in (its overlay taken off, the axis moved, the new overlay put on):
+    teal 2.9/255 rms from Arc's, worst 6 (was 7.5 and 16); blue 3.2, worst 10 (was 3.0 and 10: no better, no
+    worse, its grain is 0.55). Not captured from the new build in front: the Mac was in use, and a copy behind
+    other apps draws the inactive panel. Pinned by `aPartOfTheWindowKeepsTheWindowsAxis`,
+    `overASeeThroughBaseTheOverlayIsAsSeeThroughAsTheBase` and the floating-sidebar-gradient-axis scenario.
+  - Not settled: the two spaces don't want the same curve (the teal one a little under the rule, the blue one over
+    it), and whether macOS Dark draws the third colour the same way was not measured.
 - Not measured: the docked sidebar on macOS Light (Arc's window had no tab), a dark gradient that isn't drawn over
   the material, the floating sidebar over a page, and all of it with the window inactive.
