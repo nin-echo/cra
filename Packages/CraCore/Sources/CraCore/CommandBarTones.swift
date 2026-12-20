@@ -39,7 +39,7 @@ public struct CommandBarTones: Equatable, Sendable {
     /// The panel's tint over Liquid Glass (Discussion #2011): the same colour, thin enough that the glass's refraction
     /// shows, still enough that the text and rows read over any page (white text on dark, black on light).
     public static func glassPanel(dark: Bool) -> ArcThemeData.Color {
-        dark ? ArcThemeData.Color(RGB(26 / 255, 26 / 255, 26 / 255), 0.45) : ArcThemeData.Color(.white, 0.5)
+        ArcThemeData.Color(panel(dark: dark).rgb, dark ? 0.45 : 0.5)
     }
 
     public init(selection: ArcThemeData.Color, badge: RGB, fieldSelection: RGB? = nil) {
