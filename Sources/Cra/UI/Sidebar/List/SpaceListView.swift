@@ -2531,6 +2531,77 @@ final class SpaceListView: NSView, NSDraggingSource {
     // A press in the foreground app doesn't belong to the scenario's pointer.
     private var isButtonDown: Bool { !Self.hasDebugPointer && NSEvent.pressedMouseButtons != 0 }
 
+    /// cra://debug?hoverSweep=<label>[&rounds=n]: the pointer taken down the rows in view and back up, a row a step,
+    /// `rounds` times, and how long each change of the hovered row holds the main thread, laid out and handed to
+    /// Core Animation (the fill, the ✕, the tip, a preview's timer): "steps=<n> mean=<ms> p95=<ms> max=<ms>
+    /// over4=<n> over8=<n>". A frame at 120 Hz is 8.3 ms; a step over that is a frame the highlight arrives late.
+    func debugHoverSweep(rounds: Int) -> String {
+        guard let window else { return "no window" }
+        let shown = rows.filter { document.shownRect.contains(NSPoint(x: placed($0).midX, y: placed($0).midY)) && views[$0.key] != nil }
+        guard shown.count > 1 else { return "rows=\(shown.count)" }
+        let points = shown.map { document.convert(NSPoint(x: placed($0).midX, y: placed($0).midY), to: nil) }
+        var times: [Double] = []
+        for _ in 0..<max(1, rounds) {
+            for p in points + points.reversed() {
+                let start = CACurrentMediaTime()
+                hoverAt(p)
+                window.contentView?.layoutSubtreeIfNeeded()
+                CATransaction.flush()
+                times.append((CACurrentMediaTime() - start) * 1000)
+            }
+        }
+        hoverAt(nil)
+        let sorted = times.sorted()
+        return String(format: "rows=%d steps=%d mean=%.2f p95=%.2f max=%.2f over4=%d over8=%d", shown.count, times.count,
+                      times.reduce(0, +) / Double(times.count), sorted[Int(Double(sorted.count - 1) * 0.95)], sorted[sorted.count - 1],
+                      times.filter { $0 > 4 }.count, times.filter { $0 > 8.3 }.count)
+    }
+
+    /// cra://debug?hoverSweep=<label>&live=<frames>: the same sweep as the screen sees it, a row a frame from a display
+    /// link and nothing forced: "frames=<n> hz=<n> late=<n> worst=<ms> work mean=<ms> max=<ms>". `late` counts the
+    /// frames the main thread missed (the link's next call came more than a frame and a half later), which is the
+    /// highlight arriving late; `work` is hoverAt alone. Logged when the sweep ends.
+    func debugHoverSweepLive(label: String, frames: Int) {
+        let shown = rows.filter { document.shownRect.contains(NSPoint(x: placed($0).midX, y: placed($0).midY)) && views[$0.key] != nil }
+        guard shown.count > 1, liveSweep == nil else { return CraLog.note("sidebar hover sweep \(label): rows=\(shown.count)") }
+        let down = shown.map { document.convert(NSPoint(x: placed($0).midX, y: placed($0).midY), to: nil) }
+        let link = displayLink(target: self, selector: #selector(liveSweepTick(_:)))
+        liveSweep = LiveSweep(label: label, points: down + down.reversed(), frames: max(2, frames), link: link)
+        link.add(to: .main, forMode: .common)
+    }
+
+    private struct LiveSweep {
+        var label: String
+        var points: [NSPoint]
+        var frames: Int
+        var link: CADisplayLink
+        var step = 0
+        var last: CFTimeInterval?
+        var gaps: [Double] = []
+        var work: [Double] = []
+        var frame = 0.0
+    }
+    private var liveSweep: LiveSweep?
+
+    @objc private func liveSweepTick(_ link: CADisplayLink) {
+        guard var s = liveSweep else { return link.invalidate() }
+        if let last = s.last { s.gaps.append((link.timestamp - last) * 1000) }
+        s.last = link.timestamp
+        s.frame = link.duration * 1000
+        let start = CACurrentMediaTime()
+        hoverAt(s.points[s.step % s.points.count])
+        s.work.append((CACurrentMediaTime() - start) * 1000)
+        s.step += 1
+        liveSweep = s
+        guard s.step >= s.frames else { return }
+        link.invalidate()
+        liveSweep = nil
+        hoverAt(nil)
+        let late = s.gaps.filter { $0 > s.frame * 1.5 }
+        CraLog.note(String(format: "sidebar hover sweep %@: frames=%d hz=%.0f late=%d worst=%.1f work mean=%.2f max=%.2f", s.label, s.gaps.count,
+                           1000 / max(0.001, s.frame), late.count, s.gaps.max() ?? 0, s.work.reduce(0, +) / Double(s.work.count), s.work.max() ?? 0))
+    }
+
     /// Scenarios (cra://debug?pointerOn=): the title of the hovered tab row, or "none" (#527).
     var debugHoveredTitle: String {
         guard let h = hovered else { return "none" }
