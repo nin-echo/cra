@@ -11,6 +11,16 @@ import Testing
         #expect(minY + height - top == belowTop)
     }
 
+    /// Arc's centred bar has a squircle's corners (its rim straightens 19 pt along each edge of a 12 pt corner); the
+    /// other bars keep the arcs they were fitted with.
+    @Test func onlyTheCentredBarsCornersAreContinuous() {
+        #expect(CommandBarPlacement.continuousCorners(compact: false, card: false, developer: false))
+        #expect(!CommandBarPlacement.continuousCorners(compact: true, card: false, developer: false))
+        #expect(!CommandBarPlacement.continuousCorners(compact: false, card: true, developer: false))
+        #expect(!CommandBarPlacement.continuousCorners(compact: false, card: false, developer: true))
+        #expect(CommandBarPlacement.cornerRadius == 11.5)
+    }
+
     /// Arc 1.178.2 in a 1410 pt window: the hairline's pixel 536 pt below the window's top, the fill from 536.5.
     @Test func theFrameHoldsTheHairlineAboveTheFill() {
         let frameTop = CommandBarPlacement.frameTop(windowMinY: 0, windowHeight: 1410)

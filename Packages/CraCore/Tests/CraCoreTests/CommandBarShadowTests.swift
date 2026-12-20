@@ -9,6 +9,14 @@ struct CommandBarShadowTests {
     static let below: [(Double, Double)] = [(1, 0.290), (10, 0.259), (26, 0.200), (46, 0.133), (56, 0.102), (76, 0.055), (96, 0.031)]
     static let above: [(Double, Double)] = [(1, 0.125), (16, 0.082), (36, 0.043), (56, 0.020)]
 
+    /// The window server's own shadow is off while Arc's is drawn round the bar: together they were 8 % darker than
+    /// Arc's close to the bar and drew a line round the light bar (19 Dec 2026, on the screen). The sidebar's address
+    /// panel and the other bars, which have no drawn shadow, keep the system's.
+    @Test func theSystemsShadowIsOffWhileArcsIsDrawn() {
+        #expect(!CommandBarShadow.systemShadow(drawn: true))
+        #expect(CommandBarShadow.systemShadow(drawn: false))
+    }
+
     @Test(.bug("https://github.com/VictorKildahl/cra/issues/1049"))
     func matchesArcBesideBelowAndAbove() {
         for (edge, points) in [(CommandBarShadow.Edge.beside, Self.beside), (.below, Self.below), (.above, Self.above)] {
