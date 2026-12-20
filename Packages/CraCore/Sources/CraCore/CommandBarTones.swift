@@ -17,18 +17,23 @@ public struct CommandBarTones: Equatable, Sendable {
     /// What the field fills selected text with, typed or completed inline.
     public var fieldSelection: RGB
 
-    /// How much of the selected row is `focus`, the rest the panel under it.
-    public static func selectionAlpha(dark: Bool) -> Double { dark ? 0.86 : 1 }
+    /// How much of the selected row is `focus`, the rest the panel under it: on a dark bar the alpha Arc stores with
+    /// `focus`, 0.8075. Arc 1.178.2's teal space (19 Dec 2026, Dark mode, a Display P3 capture) draws the row
+    /// (76,110,108) on its (44,41,41) panel and the row's arrow (115,150,147) on its white tile: one colour at 0.81 to
+    /// 0.82 over both in each channel. It was 0.86, fitted in Arc 1.172.1 to a gold and the default space on one ground
+    /// each; at 0.8075 the gold one is as near and the default one 10 off that capture (CommandBarTonesTests).
+    public static func selectionAlpha(dark: Bool) -> Double { dark ? 0.8075 : 1 }
 
-    /// The tint over the bar's material (`.hudWindow` dark, `.popover` light). Arc's dark bar is
-    /// see-through (#502): (26,26,26) over a black page, ≈ 47 over a white one, in between over photos. A
-    /// neutral 26 grey at 0.85 over `.hudWindow` (27 over black, 169 over white) comes to 26 and 47, and
-    /// keeps the ≈ 28 panel the selected row was fitted on over dark pages. Before, (46,45,45) at 0.97 held
-    /// the bar at 45–50 over anything, which put the darkest theme's selected row below the bar.
+    /// The tint over the bar's material (`.hudWindow` dark, `.popover` light). Both of Arc's bars are see-through
+    /// (#502). Arc 1.178.2 in front with ⌘T open, screenshots of the screen (19 Dec 2026): the dark bar reads 20 over a
+    /// black page and 50 over a white one, the light bar (223,221,222) and (250,250,249), and a page of strong colours
+    /// shows through both. Cra's materials on the same screen come out at 27.5 and 168 (`.hudWindow`) and at 152 and
+    /// 235 (`.popover`), so an 18 grey at 0.787 over the first comes to 20 and 50 and white at 0.68 over the second to
+    /// 222 and 249. Before: 26 at 0.85, which read 26 and 47 (fitted to Arc 1.172's 26 and 47), and (252,251,251) at
+    /// 0.94, 246 and 251: Arc's light bar lets 28 of the page's 255 through, Cra's let 5.
+    /// A capture of the window alone shows none of this: the material has nothing behind it there and reads flat.
     public static func panel(dark: Bool) -> ArcThemeData.Color {
-        // Light: Arc 1.178.2's panel is (250,249,249) (19 Dec 2026, a 2x capture over its blank card). White at 0.94
-        // came to 253 there over `.popover`, so the tint is the (252,251,251) that comes to Arc's.
-        dark ? ArcThemeData.Color(RGB(26 / 255, 26 / 255, 26 / 255), 0.85) : ArcThemeData.Color(RGB(252 / 255, 251 / 255, 251 / 255), 0.94)
+        dark ? ArcThemeData.Color(RGB(18 / 255, 18 / 255, 18 / 255), 0.787) : ArcThemeData.Color(RGB(1, 1, 1), 0.68)
     }
 
     /// The panel's tint over Liquid Glass (Discussion #2011): the same colour, thin enough that the glass's refraction
@@ -64,13 +69,15 @@ public struct CommandBarTones: Equatable, Sendable {
 /// placeholder 126, the magnifier black, and the ⓘ 126 on a white disc that casts a soft shadow (the panel beside it
 /// goes from 249 to 238 at the disc's left edge and to 233 under it).
 public enum CommandBarInks {
-    /// The hairline round the bar, half a point inside its edge: black at this strength. On the dark bar it lies over
-    /// the rim.
-    public static func edge(dark: Bool) -> Double { dark ? 0.32 : 0.34 }
-    /// The dark bar's rim of light, one point inside its edge and under the hairline: white at this strength. Arc
-    /// 1.178.2's dark bar reads 62, then 91, then its 42 panel from every side (19 Dec 2026, Mac in Dark mode); Cra's
-    /// had the outer pixel alone, at 68. A light bar has none.
+    /// The hairline round the bar, half a point inside its edge: black at this strength. On the dark bar it is a black
+    /// line outside the rim.
+    public static func edge(dark: Bool) -> Double { dark ? 0.97 : 0.34 }
+    /// The dark bar's rim of light, `rimWidth` points inside the hairline: white at this strength. Arc 1.178.2's dark
+    /// bar in front (19 Dec 2026, screenshots at 2x) reads, from outside in on every side, 5, then 97 and 97, then its
+    /// 50 panel over a white page, and 1, 74, 75 and 20 over a black one. With its window behind another app the same
+    /// bar read 62, 91 and the panel, which Cra first copied. A light bar has no rim: 165 and the 250 panel.
     public static func rim(dark: Bool) -> Double { dark ? 0.23 : 0 }
+    public static let rimWidth = 1.0
     /// The divider under the field, the bar's own ink (black on light, white on dark) at this strength, half a point
     /// tall and stopping 12 pt from the bar's edges: 24 pixels from the hairline's own pixel at 2x. The dark bar's is
     /// the light one's (64 on the 43 panel); Cra's dark one was a whole point at 0.08, 16 pt in.
@@ -80,6 +87,14 @@ public enum CommandBarInks {
     public static let infoTrailing = 22.0
     /// The magnifier is the bar's ink at full strength: black on light, white (255) on dark.
     public static let magnifier = 1.0
+    /// A row's arrow on its tile, the bar's ink at this strength: Arc's reads 186 on a dark bar's 53 tile and 118 on a
+    /// light bar's 249 one (Cra's: 198 and 83). On the selected row's white tile it is the row's own `selection`,
+    /// see-through as the row is (CommandBarTones.selectionAlpha).
+    public static func arrow(dark: Bool) -> Double { dark ? 0.66 : 0.53 }
+    /// The arrow tile's trailing edge is 13 pt from the row's, and "Switch to Tab" ends 9.5 pt before the tile: Arc's
+    /// tile starts 19 pixels after the words' last at 2x, Cra's started 23 after, the tile a point too far right and
+    /// the words a point too far left.
+    public static let arrowTileTrailing = 13.0, arrowTileGap = 8.0
     public static func infoGlyph(dark: Bool) -> Double { dark ? 0.55 : 0.5 }
     /// The ⓘ disc's shadow: none on the dark bar.
     public static func infoShadow(dark: Bool) -> (opacity: Double, radius: Double, drop: Double) { dark ? (0, 0, 0) : (0.17, 7, 1.5) }
