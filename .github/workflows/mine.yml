@@ -54,7 +54,7 @@ jobs:
   # On a cheap Linux runner: the macOS runners are scarce (ci.yml), and most scheduled runs find nothing new.
   check:
     name: Anything new?
-    if: github.repository != 'VictorKildahl/cra'
+    if: github.repository != 'crabrowser/cra'
     runs-on: ubuntu-latest
     outputs:
       upstream: ${{ steps.name.outputs.upstream }}
@@ -66,10 +66,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          upstream="$(gh release view -R VictorKildahl/cra --json tagName -q .tagName)"
-          main="$(gh api repos/VictorKildahl/cra/commits/main -q .sha)"
+          upstream="$(gh release view -R crabrowser/cra --json tagName -q .tagName)"
+          main="$(gh api repos/crabrowser/cra/commits/main -q .sha)"
           # The Chromium upstream's main builds on, as scripts/fetch-engine.sh pins it there.
-          engine="$(gh api repos/VictorKildahl/cra/contents/scripts/fetch-engine.sh -H "Accept: application/vnd.github.raw" \
+          engine="$(gh api repos/crabrowser/cra/contents/scripts/fetch-engine.sh -H "Accept: application/vnd.github.raw" \
             | sed -n 's/^ENGINE_VERSION="${ENGINE_VERSION:-\([0-9.]*\)}"$/\1/p')"
           [ -n "$engine" ] || { echo "upstream's scripts/fetch-engine.sh names no ENGINE_VERSION" >&2; exit 1; }
           commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/daily-driver" -q .sha)"
@@ -94,14 +94,14 @@ jobs:
   # the build job builds on, and holds no build back.
   engine-alert:
     name: No Chrome security fix missing for 3 days
-    if: github.repository != 'VictorKildahl/cra'
+    if: github.repository != 'crabrowser/cra'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
       - name: Upstream's engine, its patches and its check, as its main has them
         run: |
-          git fetch --depth 1 https://github.com/VictorKildahl/cra.git main
+          git fetch --depth 1 https://github.com/crabrowser/cra.git main
           git checkout FETCH_HEAD -- scripts/fetch-engine.sh scripts/engine-security.py engine/chromium/patches
       - name: Chrome's security fixes against the engine
         run: python3 -I scripts/mine-engine-alert.py 3
@@ -130,7 +130,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git fetch https://github.com/VictorKildahl/cra.git main
+          git fetch https://github.com/crabrowser/cra.git main
           git rebase "$MAIN"
 
       - name: Cache the engine
@@ -253,4 +253,4 @@ jobs:
           gh release create "$RELEASE" build/dist/Cra.zip build/dist/appcast.xml build/dist/appcast-stable.xml \
             "$RUNNER_TEMP/engine-pins.txt" \
             --target daily-driver --latest --title "Personal build on Cra ${UPSTREAM#v}" \
-            --notes "A personal build of this fork, for its owner's Macs. Not a release of Cra: those are at https://github.com/VictorKildahl/cra/releases."
+            --notes "A personal build of this fork, for its owner's Macs. Not a release of Cra: those are at https://github.com/crabrowser/cra/releases."
