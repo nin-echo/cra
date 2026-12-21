@@ -128,6 +128,8 @@ final class SettingsNavigation {
 final class SettingsWindowController: NSWindowController {
     private let nav: SettingsNavigation
     private let toast = ShinyToast()
+    /// The panes' way back to the app, which the fork's window hands its own panes (ArcSettings).
+    let actions: SettingsActions
 
     /// Cra's one toast, over the top right of the pane below the tabs, as a browser window shows it over the page.
     func showToast(_ text: String, colors: ShinyToast.Colors) {
@@ -172,6 +174,7 @@ final class SettingsWindowController: NSWindowController {
 
     init(store: SidebarStore, bindings: KeyBindingRegistry, sync: SettingsSyncService, actions: SettingsActions) {
         nav = SettingsNavigation(store: store)
+        self.actions = actions
         let window = SettingsWindow(contentRect: NSRect(origin: .zero, size: SettingsMetrics.windowSize),
                                     styleMask: [.titled, .closable, .fullSizeContentView], backing: .buffered, defer: false)
         super.init(window: window)

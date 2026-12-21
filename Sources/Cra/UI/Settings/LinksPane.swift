@@ -124,7 +124,7 @@ struct LinksPane: View {
 
 /// Arc's Links picture (684 × 135, a rose band with a Little Arc in it, ending in a wavy edge), drawn here with a
 /// Little Window of Cra's: its address and the "Open in" button.
-private struct LinksHero: View {
+struct LinksHero: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {

@@ -8,6 +8,8 @@ import SwiftUI
 /// While Apple Intelligence can't run, "Enable Max" says why and how to turn it on (#1964).
 struct MaxPane: View {
     @Environment(SidebarStore.self) private var store
+    /// Arc 1.178.2's Max has the button and ChatGPT in the Command Bar; the fork's window shows those.
+    @Environment(\.arcSettingsOnly) private var arcOnly
     private var service: TidyTabsService { TidyTabsService.shared }
     private var notifier: PageWatchNotifier { PageWatchNotifier.shared }
     /// Max's mark in Arc's tile: Apple's, or sparkles before macOS 15.1.
@@ -69,6 +71,7 @@ struct MaxPane: View {
                     }
                     .padding(.top, 20)
                     SettingsFeatureCard {
+                        if !arcOnly {
                         // Arc's first Max row (MaxSettingsUnit.askOnPage), with its text.
                         SettingsSwitchRow("Ask on Page",
                                   detail: "Press Command + F on any page to ask a question and let Max answer it for you in seconds.",
@@ -142,6 +145,7 @@ struct MaxPane: View {
                     FiveSecondPreviewsPicture()
                 }
                 SettingsCardDivider()
+                        }
                 // Arc's last Max row (gptSiteSearchEnabled, #828). It needs no Apple Intelligence: the message goes
                 // to chatgpt.com as a page.
                 SettingsSwitchRow(ChatGPTCommandBar.settingsTitle,
@@ -151,7 +155,7 @@ struct MaxPane: View {
                 }
                     }
                     .padding(.top, 9)
-                    if store.settings.notifyMe, available {
+                    if store.settings.notifyMe, available, !arcOnly {
                         NotifyMeWatchList().padding(.top, 14)
                     }
             MaxFooter(status: service.status, instantLinks: store.settings.instantLinks, chatGPT: store.settings.chatGPTInCommandBar)

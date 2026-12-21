@@ -196,7 +196,7 @@ struct SystemEnvironmentPage: View {
                 SettingsCardDivider()
                 // Not in Arc, on by default: a see-through window is blended with what is behind it at every frame of its page.
                 SettingsToggleRow("Opaque window while the sidebar is hidden",
-                                  detail: "With the sidebar hidden, the window’s edge takes the theme’s flat colour instead of the blur, so pages scroll, animate and zoom more smoothly.",
+                                  detail: "No blur round the page then, so pages scroll and zoom smoothly.",
                                   isOn: $store.settings.opaqueWindowWhenSidebarHidden)
             }
         }
@@ -230,7 +230,7 @@ struct SystemEnvironmentPage: View {
 
 /// Arc's "Reset Translated-site Prompts", which says nothing when it is done: the label turns to "Done"
 /// for two seconds instead.
-private struct ResetTranslatedSitesButton: View {
+struct ResetTranslatedSitesButton: View {
     let reset: () -> Void
     @State private var done = false
 

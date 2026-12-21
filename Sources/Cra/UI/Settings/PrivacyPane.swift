@@ -137,7 +137,7 @@ struct PrivacyPane: View {
 
 /// Settings ▸ Privacy ▸ Block lists ▸ Advanced…: every list one by one (#507, #791), for people who know
 /// them. The pane itself keeps one switch and Standard/Strict.
-private struct BlockListsSheet: View {
+struct BlockListsSheet: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {

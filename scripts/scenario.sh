@@ -393,6 +393,10 @@ app_env=(env CRA_TEST_DOWNLOADS_DIR="$DATA/home/Downloads")
 # (popup-filter-standard): the download landing mid-run rebuilt the filter set under popup-filter-rules' own rule.
 app_env+=(CRA_STANDARD_POPUP_LISTS=)
 while read -r _ seed json; do echo "$json" > "$DATA/$seed"; done < <(grep '^seed ' "$FILE")
+# Upstream's scenarios are about upstream's Settings window and every setting in it. The fork's window (Arc's eight
+# tabs, ArcSettings) and its one-time reset of the settings it hides stay out of them; a scenario about the fork's
+# window takes them back with `env CRA_ALL_SETTINGS=0`.
+app_env+=(CRA_ALL_SETTINGS=1)
 while read -r _ kv; do app_env+=("$kv"); done < <(grep '^env ' "$FILE")
 # Hover follows a resting pointer (#1546), so wherever the real one rests on this Mac would hover the copy's toolbar
 # into a snapshot. A scenario that never moves it (no click or drag) gives the copy none; hoverPointer= still places one.
