@@ -526,8 +526,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// them straight to the back in front-to-back order, so the first stays above the rest without flashing over other
     /// apps.
     private func presentLaunchWindows() {
+        let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
         for step in TestScreen.launchPresentation(windowCount: mainWindows.count, background: HitchMonitor.background) {
             mainWindows[step.index].showWindow(step.presentation)
+            if LaunchSweep.plays(step.presentation, reduceMotion: reduceMotion), let window = mainWindows[step.index].window {
+                LaunchSweepOverlay.play(over: window, cornerRadius: DrawnWindowShadow.cornerRadius(of: window))
+            }
         }
         // Before they go back into full screen, which the shimmer leaves alone.
         let fullScreen = mainWindows.map { store.window($0.windowID).fullScreen }

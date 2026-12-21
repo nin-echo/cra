@@ -85,6 +85,7 @@ if [ "${1:-}" != core ]; then
   suite "Shiny toast" scripts/test-shiny-toast.sh
   suite "Header override banner" scripts/test-header-banner.sh
   suite "Symbol images" scripts/test-symbol-images.sh
+  suite "Launch sweep" scripts/test-launch-sweep.sh
   suite "Docked window accessibility" scripts/test-docked-window-accessibility.sh
   suite "Exception diagnostics" scripts/test-exception-diagnostics.sh
   suite "Window content grabber" scripts/test-window-content-grabber.sh
