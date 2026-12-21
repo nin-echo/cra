@@ -5,6 +5,8 @@
 budget rss=600 stalls50=6
 port 47126
 cra://debug?windowSize=1280x800
+# The bar is the dark one on macOS Dark and the light one on Light (DeveloperBarTones): the snapshot is the light one's.
+cra://debug?systemAppearance=light
 cra://open?url=${WEBKIT}/page.html?n=localhost
 expect-log loaded localhost \(HTTP 200\)
 wait 3

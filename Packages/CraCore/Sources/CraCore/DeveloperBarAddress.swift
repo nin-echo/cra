@@ -49,8 +49,13 @@ public enum DeveloperBarAddress {
     public static let glyphPointSize: Double = 14
     /// The glyph is a button of its own (a click opens the Site Control Center): its hover box, 28 pt square.
     public static let glyphHoverBox: Double = 28
-    /// The URL in 11 pt monospaced: Arc's 35 characters span 232 pt, 6.6 pt each (Cra's 12 pt, 7.2 pt each).
-    public static let urlFontSize: Double = 11
+    /// The URL in 10.5 pt monospaced: Arc 1.178.2's 32 characters of "http://127.0.0.1:3311/bands.html" are 412 px of
+    /// ink on the screen at 2x, 207.7 pt of text, where 11 pt drew 432 px (20 Dec 2026). Arc's 35 characters spanned
+    /// 232 pt in #1731's captures, between the two sizes; Cra's first was 12 pt, 7.2 pt each.
+    public static let urlFontSize: Double = 10.5
+    /// From the glyph to the URL's first letter: Arc's "h" starts 84 px after the bar's edge and its ⓘ is centred 42 px
+    /// after it. Cra's started 82 px after it with 12 pt here.
+    public static let glyphToURL: Double = 13
     /// Arc shows no tooltip with the URL over the glyph or the URL: the URL is on screen already.
     public static let showsURLTooltip = false
     /// Arc's red for the crossed-out lock on the developer bar, sRGB (211, 97, 77).

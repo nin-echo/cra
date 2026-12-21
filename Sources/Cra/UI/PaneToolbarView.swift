@@ -62,8 +62,9 @@ final class PaneToolbarView: NSView {
         var hover = NSColor.white.withAlphaComponent(0.1)
         /// The address's hover: white 8 % on a dark bar, the icons' black 5 % on a light one (#694).
         var urlHover = NSColor.white.withAlphaComponent(0.08)
-        /// Arc's diagonal stripes behind the developer bar.
+        /// Arc's diagonal stripes behind the developer bar, white at `stripeStrength` (DeveloperBarTones).
         var stripes = false
+        var stripeStrength = 0.02
         /// The developer address field's selected text.
         var selection = NSColor.selectedTextBackgroundColor
         var tabID: UUID?
@@ -300,19 +301,21 @@ final class PaneToolbarView: NSView {
         m.closeTint = m.kind == .emptyPane ? NSColor(palette.textSecondary) : m.fgDim
         m.dividerColor = light ? NSColor.black.withAlphaComponent(0.15) : NSColor.white.withAlphaComponent(0.22)
         if m.kind == .developer {
-            // Arc's developer bar (GitHub #42): the space's colour under faint stripes, whatever the
-            // page's theme-color, with near-white ink (Arc's foregroundPrimary, JYSK 236/237/254),
-            // a white 10% rule along the bottom and a white 8% hover.
+            // Arc's developer bar (GitHub #42), whatever the page's theme-color: on Dark the space's colour under
+            // faint stripes with near-white ink, on Light a near white bar with dark ink (DeveloperBarTones).
             let theme = store.focusedSpace(window: ui.windowID).theme
-            m.fill = theme.developerBarColor
-            let ink = NSColor.white.blended(withFraction: 0.07, of: m.fill) ?? .white
+            let tones = DeveloperBarTones(theme: theme.shown, dark: DeveloperBarTones.isDark(appearance: theme.appearance, systemDark: SystemAppearance.shared.isDark))
+            m.fill = NSColor(srgbRed: tones.fill.r, green: tones.fill.g, blue: tones.fill.b, alpha: 1)
+            let base: NSColor = tones.dark ? .white : .black
+            let ink = base.blended(withFraction: 1 - tones.ink, of: m.fill) ?? base
             m.fg = ink
             m.fgDim = ink
-            m.hairline = NSColor.white.withAlphaComponent(0.1)
-            m.dividerColor = theme.developerSecondaryColor.withAlphaComponent(0.45)
+            m.hairline = base.withAlphaComponent(tones.rule)
+            m.dividerColor = NSColor(srgbRed: tones.divider.rgb.r, green: tones.divider.rgb.g, blue: tones.divider.rgb.b, alpha: tones.divider.alpha)
             m.selection = theme.developerSecondaryColor.withAlphaComponent(0.6)
-            m.hover = NSColor.white.withAlphaComponent(0.08)
+            m.hover = base.withAlphaComponent(tones.hover)
             m.stripes = true
+            m.stripeStrength = tones.stripes
         }
         return m
     }
@@ -530,6 +533,7 @@ final class PaneToolbarView: NSView {
         }
         layer?.backgroundColor = m.fill.cgColor
         stripes.isHidden = !m.stripes
+        stripes.strength = m.stripeStrength
         // The card under the bar takes its colour and height (Arc's developer bar is 40 pt, 32 otherwise).
         (superview as? PaneCardView)?.developerBar = m.kind == .developer ? m.fill : nil
         hairline.isHidden = m.hairline == nil
@@ -785,21 +789,22 @@ final class PaneToolbarView: NSView {
             v.frame = NSRect(x: rx, y: (h - bh) / 2, width: bw, height: bh)
         }
         if !devGroup.isEmpty {
+            let rule = CGFloat(DeveloperBarTones.dividerHeight)
             // Arc: Inspect, 7 pt, a rule, 8 pt, Extensions; copy, 14 pt, a rule, 13 pt, Capture Window,
             // Capture, 8 pt, a rule, 8 pt, Console (#88, #1295).
             if !trailing.isEmpty {
                 rx -= 8 + 1
-                devTrailingDivider.frame = NSRect(x: rx, y: (h - 14) / 2, width: 1, height: 14)
+                devTrailingDivider.frame = NSRect(x: rx, y: (h - rule) / 2, width: 1, height: rule)
                 rx -= 7
             }
             for v in devGroup.reversed() {
                 if v === devDivider {
                     rx -= 13 + 1
-                    v.frame = NSRect(x: rx, y: (h - 14) / 2, width: 1, height: 14)
+                    v.frame = NSRect(x: rx, y: (h - rule) / 2, width: 1, height: rule)
                     rx -= 14
                 } else if v === devSecondDivider {
                     rx -= 8 + 1
-                    v.frame = NSRect(x: rx, y: (h - 14) / 2, width: 1, height: 14)
+                    v.frame = NSRect(x: rx, y: (h - rule) / 2, width: 1, height: rule)
                     rx -= 8
                 } else {
                     let bw = (v as? ToolbarGlyphButton)?.width ?? 26
@@ -1230,7 +1235,7 @@ final class ToolbarURLButton: NSView, NSTextFieldDelegate {
         region = was
         let red = icon.contentTintColor == NSColor(DeveloperBarAddress.insecureRed)
         let font = label.attributedStringValue.attribute(.font, at: 0, effectiveRange: nil) as? NSFont
-        return "glyph=\(developerGlyph) pt=\(Int(icon.image?.size.height ?? 0)) red=\(red ? 1 : 0) hover=\(hovered) box=\(Int(siteFill.frame.width))x\(Int(siteFill.frame.height)) font=\(Int(font?.pointSize ?? 0)) tip=\"\(tip.text)\""
+        return "glyph=\(developerGlyph) pt=\(Int(icon.image?.size.height ?? 0)) red=\(red ? 1 : 0) hover=\(hovered) box=\(Int(siteFill.frame.width))x\(Int(siteFill.frame.height)) font=\(String(format: "%g", Double(font?.pointSize ?? 0))) tip=\"\(tip.text)\""
     }
 
     /// cra://debug?developerGlyph: the glyph's name, after a click on it.
@@ -1463,7 +1468,7 @@ final class ToolbarURLButton: NSView, NSTextFieldDelegate {
         tip.frame = bounds
         let pad: CGFloat = developer ? 6 : 10
         let iconW = iconWidth
-        let gap: CGFloat = developer ? 12 : 7
+        let gap: CGFloat = developer ? CGFloat(DeveloperBarAddress.glyphToURL) : 7
         icon.frame = NSRect(x: pad, y: 0, width: iconW, height: h)
         // The glyph's own button in developer mode: Arc's 28 pt box round it (#1731).
         siteFill.isHidden = !developer
@@ -1755,6 +1760,8 @@ final class ToolbarURLButton: NSView, NSTextFieldDelegate {
 /// 14.5 pt from the bar's left edge at its top.
 final class DeveloperStripesView: NSView {
     private static let pitch: CGFloat = 45, band: CGFloat = 21, phase: CGFloat = 14.5
+    /// White over the bar at this strength (DeveloperBarTones.stripes).
+    var strength = 0.02 { didSet { if strength != oldValue { needsDisplay = true } } }
 
     override var isFlipped: Bool { true }
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -1775,7 +1782,7 @@ final class DeveloperStripesView: NSView {
             path.close()
             x += Self.pitch
         }
-        NSColor.white.withAlphaComponent(0.02).setFill()
+        NSColor.white.withAlphaComponent(strength).setFill()
         path.fill()
     }
 }

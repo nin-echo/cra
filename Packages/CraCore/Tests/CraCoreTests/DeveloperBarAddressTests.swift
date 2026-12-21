@@ -21,12 +21,14 @@ struct DeveloperBarAddressTests {
         #expect(DeveloperBarAddress.Glyph.info.symbol == "info")
     }
 
-    /// Arc's sizes from the same pixel-aligned captures: a 14 pt lock in a 28 pt hover box, the URL in 11 pt, no tooltip.
+    /// Arc's sizes from the same pixel-aligned captures: a 14 pt lock in a 28 pt hover box and no tooltip; the URL in
+    /// 10.5 pt, 13 pt after the glyph, as Arc 1.178.2 draws it on the screen (11 pt was 20 px wider over 32 characters).
     @Test(.bug("https://github.com/VictorKildahl/cra/issues/1731"))
     func arcsSizes() {
         #expect(DeveloperBarAddress.glyphPointSize == 14)
         #expect(DeveloperBarAddress.glyphHoverBox == 28)
-        #expect(DeveloperBarAddress.urlFontSize == 11)
+        #expect(DeveloperBarAddress.urlFontSize == 10.5)
+        #expect(DeveloperBarAddress.glyphToURL == 13)
         #expect(!DeveloperBarAddress.showsURLTooltip)
         let red = DeveloperBarAddress.insecureRed
         #expect([red.r, red.g, red.b].map { Int(($0 * 255).rounded()) } == [211, 97, 77])
