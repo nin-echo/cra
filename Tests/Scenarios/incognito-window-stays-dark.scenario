@@ -16,7 +16,7 @@ wait 3
 cra://debug?emptyCard=mac-light
 expect-log empty card mac-light: veil=0\.(0|1)\d shadow=1
 cra://debug?commandBarLook=mac-light
-expect-log command bar look mac-light: open=1 dark=1 panel=#1A1A1A at 0\.85 pixel=[0-5][0-9A-F]
+expect-log command bar look mac-light: open=1 dark=1 panel=#121212 at 0\.79 pixel=[0-5][0-9A-F]
 cra://dismiss
 cra://action/closeWindow
 wait 2
@@ -31,7 +31,7 @@ cra://debug?emptyCard=forced-light
 expect-log empty card forced-light: veil=0\.(0|1)\d shadow=1
 reject-log empty card forced-light: veil=0\.6
 cra://debug?commandBarLook=forced-light
-expect-log command bar look forced-light: open=1 dark=1 panel=#1A1A1A at 0\.85 pixel=[0-5][0-9A-F]
+expect-log command bar look forced-light: open=1 dark=1 panel=#121212 at 0\.79 pixel=[0-5][0-9A-F]
 cra://dismiss
 cra://action/closeWindow
 wait 2
@@ -43,7 +43,7 @@ expect-log empty card normal-forced-light: veil=0\.68 shadow=1
 cra://action/newTab
 wait 1
 cra://debug?commandBarLook=normal-forced-light
-expect-log command bar look normal-forced-light: open=1 dark=0 panel=#FFFFFF at 0\.94 pixel=[C-F][0-9A-F]
+expect-log command bar look normal-forced-light: open=1 dark=0 panel=#FFFFFF at 0\.68 pixel=[C-F][0-9A-F]
 cra://dismiss
 cra://action/appearanceAutomatic
 wait 1

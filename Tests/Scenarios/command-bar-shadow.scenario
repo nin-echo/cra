@@ -15,13 +15,13 @@ expect-log Cra command bar shadow closed: none$
 cra://commandbar
 wait 1
 cra://debug?commandBarShadow=open
-expect-log Cra command bar shadow open: margin=156,156,156,156 opacity=0\.48 radius=47 drop=24 below=1$
+expect-log Cra command bar shadow open: margin=156,156,156,156 opacity=0\.51 radius=47 drop=24 below=1 system=0$
 
 # Rows come and go as you type: the shadow keeps the bar's size.
 cra://commandbar?query=fixture
 wait 1
 cra://debug?commandBarShadow=typed
-expect-log Cra command bar shadow typed: margin=156,156,156,156 opacity=0\.48 radius=47 drop=24 below=1$
+expect-log Cra command bar shadow typed: margin=156,156,156,156 opacity=0\.51 radius=47 drop=24 below=1 system=0$
 
 cra://dismiss
 wait 1
@@ -32,4 +32,4 @@ expect-log Cra command bar shadow dismissed: none$
 cra://commandbar
 wait 1
 cra://debug?commandBarShadow=again
-expect-log Cra command bar shadow again: margin=156,156,156,156 opacity=0\.48 radius=47 drop=24 below=1$
+expect-log Cra command bar shadow again: margin=156,156,156,156 opacity=0\.51 radius=47 drop=24 below=1 system=0$

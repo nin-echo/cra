@@ -1,6 +1,6 @@
 # promise: #1759
 # ⌘T's bar as Arc's (giladgd, #1759, Arc's bar and Cra's captured side by side). The rows' titles and "Switch to Tab"
-# are 13 pt medium, not 14 pt semibold; the trailing tile has Arc's arrow, 12.1 by 12.4 pt, not SF's 15.5 pt one; the
+# are 13 pt medium, not 14 pt semibold; the trailing tile has Arc's arrow, 13 by 13.4 pt, not SF's 15.5 pt one; the
 # field stays 18 pt medium (the placeholders measured the same); its selected text takes the selected row's colour,
 # not the system's (CommandBarType). ⌃Tab held with the bar open closes it as the switcher comes up: the tab came only
 # when ⌃ was let go, after the bar had looked (#1428's rule), so the bar stayed over the tab the switcher chose.
@@ -19,7 +19,7 @@ wait 1
 cra://debug?commandBarRows=open
 expect-log Cra command bar rows open: open=1 mode=newTab selected=0 tab:\S+n=first
 cra://debug?commandBarType=0
-expect-log command bar type 0: field=18 medium selection=subtitle title=13 medium trailing=13 medium arrow=arc 12\.1x12\.4$
+expect-log command bar type 0: field=18 medium selection=subtitle title=13 medium trailing=13 medium arrow=arc 13\.0x13\.4$
 
 # ⌃Tab with ⌃ held: the bar closes as the switcher comes up.
 cra://debug?switcherKeysHeld=control

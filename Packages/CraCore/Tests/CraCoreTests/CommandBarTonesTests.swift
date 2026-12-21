@@ -23,7 +23,9 @@ struct CommandBarTonesTests {
 
     @Test func theSelectedRowIsTheSpacesFocusColour() {
         #expect(Self.gap(Self.onPanel(Self.gold.selection), (121, 104, 33)) <= 8, "gold: \(Self.onPanel(Self.gold.selection))")
-        #expect(Self.gap(Self.onPanel(Self.arcDefault.selection), (70, 77, 219)) <= 8, "default: \(Self.onPanel(Self.arcDefault.selection))")
+        // 11, not 8: the row is drawn at the 0.8075 Arc stores with `focus` since Arc 1.178.2's teal space was measured
+        // on two grounds (below); at the 0.86 this capture was fitted with, its blue was 4 nearer.
+        #expect(Self.gap(Self.onPanel(Self.arcDefault.selection), (70, 77, 219)) <= 11, "default: \(Self.onPanel(Self.arcDefault.selection))")
         #expect(Self.gold.selection != Self.arcDefault.selection, "a themed space doesn't get the default theme's indigo")
     }
 
@@ -45,6 +47,33 @@ struct CommandBarTonesTests {
             let lift = (0.2126 * fill.r + 0.7152 * fill.g + 0.0722 * fill.b) * 255 - Self.panel.g * 255
             #expect(lift >= 60, "\(hex): \(fill) is only \(lift) above the bar")
         }
+    }
+
+    /// Arc 1.178.2's light ⌘T bar (19 Dec 2026, Mac in Light mode): the teal Personal space, whose palette Arc stores
+    /// as shadedDark #18615C, shaded and midTone #78C7C1, tintedLight #E0F2F0. The row is (139,175,172) on a 249 panel.
+    @Test func onALightBarTheSelectedRowIsFocusWithNothingOfThePanelThroughIt() {
+        let teal = CommandBarTones(shadedDark: Self.rgb(0x18615C), shaded: Self.rgb(0x78C7C1), midTone: Self.rgb(0x78C7C1),
+                                   tintedLight: Self.rgb(0xE0F2F0), dark: false)
+        let panel = RGB(249 / 255, 249 / 255, 249 / 255)
+        let row = panel.mixed(with: teal.selection.rgb, teal.selection.alpha)
+        #expect(Self.gap(row, (139, 175, 172)) <= 2, "teal on a light bar: \(row)")
+        #expect(teal.selection.alpha == 1 && Self.gold.selection.alpha == 0.8075, "a dark bar's row still lets its panel through")
+    }
+
+    /// Arc 1.178.2's dark ⌘T bar on a teal space (#91D1CC, 19 Dec 2026, Dark mode), a Display P3 capture: the selected
+    /// row reads (76,110,108) on the (44,41,41) panel and its arrow (115,150,147) on the white tile. In sRGB, as here:
+    /// (66,111,108) on (45,41,41) and (105,151,147). The gap between the two is the panel's share, 1 - 0.81 in each
+    /// channel: one `focus` at the 0.8075 Arc stores with it, over both grounds.
+    @Test func onADarkBarTheSelectedRowAndItsArrowAreFocusAtArcsStoredAlpha() throws {
+        // The space as Arc's import saves it: light text over its colours on Light and on Dark.
+        let saved = ##"{"accent":"#91D1CC","appearance":"auto","colors":["#91D1CC","#D99DBD","#D5B29C"],"intensity":0.686,"key":["#91D1CC","#D99DBD","#D5B29C"],"noise":0.2,"solid":false,"vibrant":true,"wheel":"complimentary","dark":{"accent":"#91D1CC","colors":["#91D1CC","#D99DBD","#D5B29C"],"intensity":0.686,"noise":0.2,"solid":false,"vibrant":true}}"##
+        let theme = try JSONDecoder().decode(SpaceTheme.self, from: Data(saved.utf8))
+        let teal = CommandBarTones(theme: theme.resolved(systemDark: true), dark: true)
+        let row = RGB(45 / 255, 41 / 255, 41 / 255).mixed(with: teal.selection.rgb, teal.selection.alpha)
+        #expect(Self.gap(row, (66, 111, 108)) <= 3, "the row: \(row)")
+        let arrow = RGB(1, 1, 1).mixed(with: teal.selection.rgb, teal.selection.alpha)
+        #expect(Self.gap(arrow, (105, 151, 147)) <= 4, "its arrow on the white tile: \(arrow)")
+        #expect(teal.selection.alpha == 0.8075)
     }
 
     @Test func theInfoBadgeIsTheSpacesBackgroundExtra() {
@@ -70,8 +99,9 @@ struct CommandBarPanelTests {
 
     @Test(.bug("https://github.com/VictorKildahl/cra/issues/502"))
     func theDarkBarTakesOnThePageBehindItLikeArcs() {
-        #expect(abs(Self.bar(over: Self.material.black) - 26) <= 2, "over black: \(Self.bar(over: Self.material.black))")
-        #expect(abs(Self.bar(over: Self.material.white) - 47) <= 2, "over white: \(Self.bar(over: Self.material.white))")
+        // 20 and 50: Arc 1.178.2 in front, screenshots of the screen (19 Dec 2026). They were 26 and 47, Arc 1.172's.
+        #expect(abs(Self.bar(over: Self.material.black) - 20) <= 1.5, "over black: \(Self.bar(over: Self.material.black))")
+        #expect(abs(Self.bar(over: Self.material.white) - 50) <= 1.5, "over white: \(Self.bar(over: Self.material.white))")
         let grey = Self.bar(over: Self.material.grey)
         #expect(grey > Self.bar(over: Self.material.black) && grey < Self.bar(over: Self.material.white))
         let p = CommandBarTones.panel(dark: true)
@@ -85,7 +115,8 @@ struct CommandBarPanelTests {
         let black = CommandBarTones(theme: SpaceTheme(colors: ["#000000"], intensity: 1, noise: 0, appearance: "dark"), dark: true)
         let bar = Self.bar(over: Self.material.black)
         #expect(Self.row(black, over: bar) > bar + 6, "row \(Self.row(black, over: bar)) on bar \(bar)")
-        #expect(abs(bar - CommandBarTonesTests.panel.g * 255) <= 3, "the bar is the panel the selected row was fitted on")
+        // Over black the bar is Arc 1.178.2's 20 now, darker than the 28 the 1.172 rows were fitted on, never lighter.
+        #expect(bar <= CommandBarTonesTests.panel.g * 255 + 3, "the bar is no lighter than the panel the selected row was fitted on")
     }
 }
 
@@ -113,5 +144,65 @@ struct CommandBarGlassTests {
             #expect(glass.rgb == panel.rgb)
             #expect(glass.alpha < panel.alpha && glass.alpha >= 0.4)
         }
+    }
+}
+
+/// Arc 1.178.2's light ⌘T bar (19 Dec 2026, Mac in Light mode, a 2x capture of the window): what its lines and inks
+/// read on screen, on the (250,249,249) panel.
+struct CommandBarInksTests {
+    static let panel = 249.5
+
+    @Test func theLightBarsLinesAndInksReadAsArcs() {
+        func reads(_ strength: Double, _ arc: Double, _ what: String) {
+            #expect(abs(CommandBarInks.onScreen(strength, ground: Self.panel) - arc) <= 2, "\(what): \(CommandBarInks.onScreen(strength, ground: Self.panel))")
+        }
+        reads(CommandBarInks.edge(dark: false), 164, "the hairline round the bar")
+        reads(CommandBarInks.divider, 224, "the divider")
+        reads(CommandBarInks.lightTitle, 50, "a row's title")
+        reads(CommandBarInks.lightTrailing, 168, "Switch to Tab")
+        reads(CommandBarInks.magnifier, 0, "the magnifier")
+        #expect(abs(CommandBarInks.onScreen(CommandBarInks.infoGlyph(dark: false), ground: 253) - 126) <= 2, "the ⓘ on its white disc")
+        #expect((CommandBarInks.lightPlaceholder * 255).rounded() == 126)
+    }
+
+    @Test func theDividerIsOnePixelAndStopsShortOfTheEdges() {
+        #expect(CommandBarInks.dividerHeight == 0.5 && CommandBarInks.dividerInset == 12 && CommandBarInks.infoTrailing == 22)
+        #expect(CommandBarInks.infoShadow(dark: false).opacity > 0, "the ⓘ's disc is lifted off the light panel")
+        #expect(CommandBarInks.infoShadow(dark: true).opacity == 0 && CommandBarInks.infoGlyph(dark: true) == 0.55)
+    }
+
+    /// Arc 1.178.2's dark ⌘T bar in front (19 Dec 2026, screenshots of the screen): from outside in every edge reads 5,
+    /// then 97 twice, then the 50 panel over a white page, and 1, 74, 75, then 20 over a black one; the divider is one
+    /// pixel of 64 on a 43 panel; the magnifier is white. Cra's edge was one pixel of 68 with no rim, its divider two
+    /// pixels of 59, its magnifier 223.
+    @Test func theDarkBarsRimHairlineDividerAndMagnifierReadAsArcs() {
+        let panel = 42.0
+        func white(_ strength: Double, over ground: Double) -> Double { ground + (255 - ground) * strength }
+        for (ground, arc) in [(50.0, 97.0), (20.0, 74.5)] {
+            let rim = white(CommandBarInks.rim(dark: true), over: ground)
+            #expect(abs(rim - arc) <= 1.5, "the rim over \(ground): \(rim)")
+            #expect(CommandBarInks.onScreen(CommandBarInks.edge(dark: true), ground: rim) <= 5, "the black line outside it")
+        }
+        #expect(CommandBarInks.rimWidth == 1, "two pixels at 2x")
+        #expect(abs(white(CommandBarInks.divider, over: 43) - 64) <= 1.5)
+        #expect(white(CommandBarInks.magnifier, over: panel) == 255)
+        #expect(CommandBarInks.rim(dark: false) == 0, "a light bar has no rim")
+    }
+
+    /// Arc 1.178.2's arrow tile, light and dark (19 Dec 2026): the arrow's ink on its tile, and on the selected row's
+    /// white tile the row's colour at three quarters.
+    @Test func theRowsArrowReadsAsArcsOnItsTile() {
+        #expect(abs((53 + (255 - 53) * CommandBarInks.arrow(dark: true)) - 186) <= 2)
+        #expect(abs(CommandBarInks.onScreen(CommandBarInks.arrow(dark: false), ground: 249) - 118) <= 2)
+        #expect(CommandBarInks.arrowTileTrailing == 13 && CommandBarInks.arrowTileGap == 8)
+    }
+
+    /// Arc 1.178.2's light bar in front (19 Dec 2026, screenshots of the screen): 222 over a black page, 250 over a
+    /// white one. `.popover` under the tint reads 152 and 235 on that screen.
+    @Test func theLightBarTakesOnThePageBehindItLikeArcs() {
+        let p = CommandBarTones.panel(dark: false)
+        func shown(over material: Double) -> Double { p.alpha * p.rgb.r * 255 + (1 - p.alpha) * material }
+        #expect(abs(shown(over: 152) - 222) <= 2, "over black: \(shown(over: 152))")
+        #expect(abs(shown(over: 235) - 250) <= 2, "over white: \(shown(over: 235))")
     }
 }

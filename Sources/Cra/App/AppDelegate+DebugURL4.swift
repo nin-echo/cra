@@ -39,7 +39,7 @@ extension AppDelegate {
             return true
         }
         // commandBarType=<n>: "command bar type <n>: field=18 medium selection=row title=13 medium trailing=13 medium
-        // arrow=arc 12.1x12.4", the open bar's field and n-th row as drawn (CommandBarType, #1759).
+        // arrow=arc 13.0x13.4", the open bar's field and n-th row as drawn (CommandBarType, #1759).
         if let n = dict["commandBarType"].flatMap(Int.init) {
             CraLog.note("command bar type \(n): \(main.debugCommandBarType(n))")
             return true

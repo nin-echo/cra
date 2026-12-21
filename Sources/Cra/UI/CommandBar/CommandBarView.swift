@@ -10,6 +10,9 @@ final class CommandBarView: NSView {
     static let rowHeight: CGFloat = 46
     static let fieldHeight: CGFloat = 64
     static func height(forRows n: Int) -> CGFloat { fieldHeight + (n == 0 ? 0 : CGFloat(n) * rowHeight + CGFloat(n - 1) * 4 + 18) }
+    /// The bar over the page keeps its divider's half point between the field and the rows, as Arc's does: five rows
+    /// are 328.5 pt there (Arc 1.178.2, CommandBarPlacement). The window sets it with the bar's frame.
+    var dividerRoom: CGFloat = 0 { didSet { if dividerRoom != oldValue { needsLayout = true } } }
 
     private let controller: CommandBarController
     private let favicons: FaviconCache
@@ -18,6 +21,8 @@ final class CommandBarView: NSView {
     private let glass = SidebarControlGlass()
     private let tint = NSView()
     private let border = CAShapeLayer()
+    /// The dark bar's rim of light under the hairline (CommandBarInks.rim).
+    private let rim = CAShapeLayer()
     private let shape = CAShapeLayer()
     private let leadingIcon = NSImageView()
     private let text: CommandTextField
@@ -95,15 +100,22 @@ final class CommandBarView: NSView {
         layoutSubtreeIfNeeded()
         return debugShown
     }
+    private var continuousCorners: Bool {
+        CommandBarPlacement.continuousCorners(compact: compact, card: card != nil, developer: developer != nil)
+    }
+
     /// cra://debug?commandBarOpen (#1442): the bar's outline as the panel's first frame draws it, laid out as the
     /// display at the end of the opening turn lays it out: the layout it is drawn in and the one the bar is opened in
     /// ("compact" from the sidebar's address, "centred" otherwise), and how many animations move its mask and border.
     var outlineReadout: String {
         layoutSubtreeIfNeeded()
-        let moving = [shape, border].reduce(0) { $0 + ($1.animationKeys()?.count ?? 0) }
+        let moving = [shape, border, rim].reduce(0) { $0 + ($1.animationKeys()?.count ?? 0) }
         let fits = shape.frame == bounds && border.frame == bounds
+        // How far along the top edge the drawn corner runs before the edge is straight, in points: about the radius
+        // for an arc, half as far again for a continuous corner (CommandBarPlacement.continuousCorners).
+        let run = stride(from: 0.0, through: 40, by: 0.5).first { shape.path?.contains(CGPoint(x: $0, y: 0.02)) == true } ?? -1
         return "drawn=\(compact ? "compact" : "centred") opened=\(controller.compact && card == nil ? "compact" : "centred") "
-            + "moving=\(moving) fits=\(fits ? "yes" : "no")"
+            + "moving=\(moving) fits=\(fits ? "yes" : "no") corners=\(continuousCorners ? "continuous" : "round") run=\(run)"
     }
     /// ⌥⌘⌫ in the bar's panel (#779): the selected row, when it is a visited page's.
     func deleteSelectedSuggestion() { controller.delete() }
@@ -148,6 +160,9 @@ final class CommandBarView: NSView {
         layer?.mask = shape
         border.fillColor = nil
         border.lineWidth = 1
+        // Twice the hairline and the rim inside it on the outline, of which the bar's mask keeps the inner half.
+        rim.fillColor = nil
+        rim.lineWidth = 2 * (CGFloat(CommandBarPlacement.hairline) + CGFloat(CommandBarInks.rimWidth))
         leadingIcon.imageScaling = .scaleProportionallyUpOrDown
         leadingIcon.wantsLayer = true
         leadingIcon.layer?.cornerCurve = .continuous
@@ -190,6 +205,8 @@ final class CommandBarView: NSView {
         list.wantsLayer = true
         list.layer?.masksToBounds = true
         for v in [material, tint, leadingIcon, text.field, info, closeTile, pill, hint, keycap, orLabel, spaceKeycap, divider, list, notice] as [NSView] { addSubview(v) }
+        layer?.addSublayer(rim)
+        rim.zPosition = 9
         layer?.addSublayer(border)
         border.zPosition = 10
         shadowLayer.shadowColor = NSColor.black.cgColor
@@ -350,9 +367,22 @@ final class CommandBarView: NSView {
         // Arc 1.172.1 live: the badge is the space's backgroundExtra, its glyph (148,146,140) on a gold space.
         let tones = self.tones(dark: dark)
         info.layer?.backgroundColor = Self.ink(tones.badge).cgColor
-        info.contentTintColor = dark ? NSColor.white.withAlphaComponent(0.55) : NSColor.labelColor.withAlphaComponent(0.55)
-        border.strokeColor = NSColor.labelColor.withAlphaComponent(dark ? 0.12 : 0.08).cgColor
-        divider.layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(0.08).cgColor
+        info.contentTintColor = NSColor.labelColor.withAlphaComponent(CommandBarInks.infoGlyph(dark: dark))
+        // Arc's light bar lifts the ⓘ's white disc off its (250,249,249) panel with a soft shadow (CommandBarInks).
+        // Through the view's own shadow: AppKit keeps an image view's layer shadow to itself.
+        let lift = CommandBarInks.infoShadow(dark: dark)
+        if lift.opacity > 0 {
+            let shadow = NSShadow()
+            shadow.shadowColor = NSColor.black.withAlphaComponent(lift.opacity)
+            shadow.shadowBlurRadius = lift.radius
+            shadow.shadowOffset = NSSize(width: 0, height: -lift.drop)
+            info.shadow = shadow
+        } else {
+            info.shadow = nil
+        }
+        border.strokeColor = NSColor.black.withAlphaComponent(CommandBarInks.edge(dark: dark)).cgColor
+        rim.strokeColor = card == nil ? NSColor.white.withAlphaComponent(CommandBarInks.rim(dark: dark)).cgColor : nil
+        divider.layer?.backgroundColor = NSColor.labelColor.withAlphaComponent(CommandBarInks.divider).cgColor
         // The card's bar is Little Arc's own: opaque, a light hairline round it, a ✕ tile (Arc 1.172.1, #337).
         material.isHidden = card != nil || glassy
         closeTile.isHidden = card == nil && !closable
@@ -459,7 +489,7 @@ final class CommandBarView: NSView {
         } else {
             leadingIcon.imageScaling = .scaleNone
             if case .symbol(let name) = glyph { leadingIcon.image = SidebarSymbols.addressImage(name, size: 12) }
-            leadingIcon.contentTintColor = NSColor.labelColor.withAlphaComponent(0.85)
+            leadingIcon.contentTintColor = NSColor.labelColor.withAlphaComponent(CommandBarInks.magnifier)
             leadingIcon.layer?.masksToBounds = false
             leadingIcon.frame.size = NSSize(width: 22, height: 22)
         }
@@ -542,12 +572,19 @@ final class CommandBarView: NSView {
         glass.fit(to: b)
         defer { syncShadow() }
         let radius = CGFloat(SidebarAddressPanel.cornerRadius)
-        let top: CGFloat = card?.top ?? developer?.topRadius ?? (compact ? radius : attached ? 10 : 12)
-        let path = Self.path(b, top: top, bottom: card?.bottom ?? (developer != nil ? CGFloat(DeveloperBarPanel.bottomRadius) : compact ? radius : 12))
+        let centred = CGFloat(CommandBarPlacement.cornerRadius)
+        let top: CGFloat = card?.top ?? developer?.topRadius ?? (compact ? radius : attached ? 10 : centred)
+        // A window is whole points tall, so the divider's half point makes it half a point more than the bar: the bar's
+        // shape stops that much above the window's bottom edge (Arc's five rows are 328.5 pt).
+        let shapeBounds = NSRect(x: 0, y: 0, width: b.width, height: b.height - dividerRoom)
+        let path = Self.path(shapeBounds, top: top, bottom: card?.bottom ?? (developer != nil ? CGFloat(DeveloperBarPanel.bottomRadius) : compact ? radius : centred),
+                             continuous: continuousCorners)
         shape.frame = b
         shape.path = path
         border.frame = b
         border.path = path
+        rim.frame = b
+        rim.path = path
         // The magnifier and row favicons share a centre; input and result titles align.
         let fh = developer?.inputHeight ?? (compact ? CGFloat(SidebarAddressPanel.inputHeight) : Self.fieldHeight)
         // Arc's panel centres its glyph, address and ⓘ 24 pt down its 45 pt row (#663).
@@ -565,7 +602,7 @@ final class CommandBarView: NSView {
         }
         if !info.isHidden {
             // Arc: a 24 pt circle 21 pt from the edge (in a card, 8 pt before the ✕).
-            info.frame = NSRect(x: end - 21 - 24, y: mid - 12, width: 24, height: 24)
+            info.frame = NSRect(x: end - CommandBarInks.infoTrailing - 24, y: mid - 12, width: 24, height: 24)
             right = info.frame.minX - 14
         }
         if !keycap.isHidden {
@@ -609,7 +646,9 @@ final class CommandBarView: NSView {
             let th = ceil(text.field.intrinsicContentSize.height)
             text.field.frame = NSRect(x: x - 1.5, y: mid - th / 2, width: max(0, right - x), height: th)
         } else {
-            text.field.frame = NSRect(x: x - 1.5, y: (fh - 30) / 2 + 3, width: max(0, right - x), height: 30)
+            // Arc 1.178.2's placeholder, the same words in the same face, light or dark (19 Dec 2026): its ink is 3 pixels
+            // lower and 1 further left at 2x than Cra's was at x - 1.5 and + 3.
+            text.field.frame = NSRect(x: x - 2, y: (fh - 30) / 2 + 4.5, width: max(0, right - x), height: 30)
         }
         if let card {
             // A hairline: one pixel.
@@ -619,12 +658,13 @@ final class CommandBarView: NSView {
             // Arc: a hairline the panel's whole width under the bar's row.
             divider.frame = NSRect(x: 0, y: fh - 0.5, width: b.width, height: 0.5)
         } else {
-            divider.frame = NSRect(x: 16, y: fh, width: max(0, b.width - 32), height: 1)
+            let inset = CommandBarInks.dividerInset
+            divider.frame = NSRect(x: inset, y: fh, width: max(0, b.width - 2 * inset), height: CommandBarInks.dividerHeight)
         }
         // The rows' clip spans the rows in view; each row sits at its place in the whole list, offset by the
         // first one in view. A step that scrolls moves them a whole row at once, as Arc's list does (#1236): a
         // slide left the selected row below the clip while it ran, and ↓ held kept it there.
-        list.frame = NSRect(x: 0, y: fh + 6, width: b.width, height: CGFloat(shownRows) * Self.pitch)
+        list.frame = NSRect(x: 0, y: fh + 6 + dividerRoom, width: b.width, height: CGFloat(shownRows) * Self.pitch)
         layoutRows()
         // Arc: 60 pt at the bottom, edge to edge under the outline, in the last row's place.
         let nh = CGFloat(SearchSuggestionsNotice.bannerHeight)
@@ -656,6 +696,7 @@ final class CommandBarView: NSView {
     /// hanging from the toolbar, the developer bar and the Little Window's card keep the system's shadow alone.
     private func syncShadow() {
         guard let window = barWindow, window.isVisible, controller.isOpen, card == nil, developer == nil, !compact, !attached else {
+            barWindow?.hasShadow = CommandBarShadow.systemShadow(drawn: false)
             if let p = shadowPanel {
                 p.parent?.removeChildWindow(p)
                 p.orderOut(nil)
@@ -665,6 +706,7 @@ final class CommandBarView: NSView {
         }
         let m = CGFloat(CommandBarShadow.margin)
         let frame = window.frame.insetBy(dx: -m, dy: -m)
+        if window.hasShadow != CommandBarShadow.systemShadow(drawn: true) { window.hasShadow = CommandBarShadow.systemShadow(drawn: true) }
         let panel = shadowPanel ?? {
             let p = SplashPanel(contentRect: frame, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             p.backgroundColor = .clear
@@ -685,7 +727,8 @@ final class CommandBarView: NSView {
         CATransaction.setDisableActions(true)
         if panel.frame != frame { panel.setFrame(frame, display: false) }
         let bounds = CGRect(origin: .zero, size: frame.size)
-        let bar = CGRect(x: m, y: m, width: window.frame.width, height: window.frame.height)
+        // The bar's shape, not its window: the half point the window has more is clear along its bottom (dividerRoom).
+        let bar = CGRect(x: m, y: m + dividerRoom, width: window.frame.width, height: window.frame.height - dividerRoom)
         // The bar's own shape: its 12 pt corners (the plain bar's, top and bottom).
         let shape = CGPath(roundedRect: bar, cornerWidth: 12, cornerHeight: 12, transform: nil)
         shadowLayer.frame = bounds
@@ -701,10 +744,11 @@ final class CommandBarView: NSView {
     /// cra://debug?commandBarShadow= (#1049): the shadow panel round the open bar, nil without one.
     var shadowReadout: String? {
         guard let p = shadowPanel, p.isVisible, let w = barWindow else { return nil }
-        return String(format: "margin=%.0f,%.0f,%.0f,%.0f opacity=%.2f radius=%.0f drop=%.0f below=%d",
+        return String(format: "margin=%.0f,%.0f,%.0f,%.0f opacity=%.2f radius=%.0f drop=%.0f below=%d system=%d",
                       w.frame.minX - p.frame.minX, p.frame.maxX - w.frame.maxX, w.frame.minY - p.frame.minY, p.frame.maxY - w.frame.maxY,
                       shadowLayer.shadowOpacity, shadowLayer.shadowRadius, -shadowLayer.shadowOffset.height,
-                      ((p as? InWindowPanel).flatMap { $0.hosted ? $0.isDrawnBelow(w) : nil } ?? Self.isBehind(p.windowNumber, w.windowNumber)) ? 1 : 0)
+                      ((p as? InWindowPanel).flatMap { $0.hosted ? $0.isDrawnBelow(w) : nil } ?? Self.isBehind(p.windowNumber, w.windowNumber)) ? 1 : 0,
+                      w.hasShadow ? 1 : 0)
     }
 
     /// The window server's front-to-back order: `a` on screen, somewhere behind `b`.
@@ -834,7 +878,11 @@ final class CommandBarView: NSView {
     ]
 
     /// UnevenRoundedRectangle: smaller top corners while the bar hangs from the toolbar.
-    private static func path(_ r: CGRect, top: CGFloat, bottom: CGFloat) -> CGPath {
+    private static func path(_ r: CGRect, top: CGFloat, bottom: CGFloat, continuous: Bool) -> CGPath {
+        if continuous {
+            let radii = RectangleCornerRadii(topLeading: top, bottomLeading: bottom, bottomTrailing: bottom, topTrailing: top)
+            return UnevenRoundedRectangle(cornerRadii: radii, style: .continuous).path(in: r).cgPath
+        }
         let p = CGMutablePath()
         // Flipped view: minY is the top edge.
         p.move(to: CGPoint(x: r.minX + top, y: r.minY))
@@ -1022,8 +1070,8 @@ final class CommandBarRowView: NSView {
         layer?.backgroundColor = (selected ? highlight : .clear).cgColor
         // Selection changes all foregrounds too, including when reusable rows keep their content.
         // Arc 1.172.1 live (dark): titles (214,214,214), "Switch to Tab" and URLs (117,117,117), white when selected.
-        let ink: NSColor = selected ? .white : (dark ? NSColor(white: 0.84, alpha: 1) : NSColor.black.withAlphaComponent(0.85))
-        let secondaryInk = selected ? NSColor.white.withAlphaComponent(0.85) : (dark ? NSColor(white: 0.46, alpha: 1) : NSColor.black.withAlphaComponent(0.40))
+        let ink: NSColor = selected ? .white : (dark ? NSColor(white: 0.84, alpha: 1) : NSColor.black.withAlphaComponent(CommandBarInks.lightTitle))
+        let secondaryInk = selected ? NSColor.white.withAlphaComponent(0.85) : (dark ? NSColor(white: 0.46, alpha: 1) : NSColor.black.withAlphaComponent(CommandBarInks.lightTrailing))
         if let image {
             icon.isHidden = false
             emoji.isHidden = true
@@ -1042,7 +1090,7 @@ final class CommandBarRowView: NSView {
             iconBox.isHidden = false
             icon.image = ArcArrowImage.image
             icon.imageScaling = .scaleNone
-            icon.contentTintColor = selected ? highlight.withAlphaComponent(1) : (dark ? NSColor.white.withAlphaComponent(0.72) : NSColor.labelColor.withAlphaComponent(0.65))
+            icon.contentTintColor = selected ? highlight : NSColor.labelColor.withAlphaComponent(CommandBarInks.arrow(dark: dark))
             iconBox.layer?.backgroundColor = (selected ? NSColor.white : NSColor.labelColor.withAlphaComponent(0.05)).cgColor
         } else {
             if case .command = s.kind {
@@ -1108,7 +1156,7 @@ final class CommandBarRowView: NSView {
         arrow.isHidden = !arrowed
         trailing.textColor = selected ? .white : secondaryInk
         // Arc: the arrow (189,189,189) on a white-5 % tile; selected, the row's colour on a white tile.
-        arrow.contentTintColor = selected ? highlight.withAlphaComponent(1) : (dark ? NSColor.white.withAlphaComponent(0.72) : NSColor.labelColor.withAlphaComponent(0.65))
+        arrow.contentTintColor = selected ? highlight : NSColor.labelColor.withAlphaComponent(CommandBarInks.arrow(dark: dark))
         arrowBox.layer?.backgroundColor = (selected ? NSColor.white : NSColor.labelColor.withAlphaComponent(0.05)).cgColor
         deleteTile.isHidden = !(deletable && selected && !isTab)
         // Arc's ✕ is the arrow's tile (the reporter's Arc 1.172 capture: same 24 pt tile, same place, the arrow's
@@ -1146,9 +1194,9 @@ final class CommandBarRowView: NSView {
         emoji.frame = NSRect(x: 10 + (24 - es.width) / 2, y: (h - es.height) / 2, width: es.width, height: es.height)
         var right = bounds.width - 12
         if !arrowBox.isHidden {
-            arrowBox.frame = NSRect(x: right - 24, y: (h - 24) / 2, width: 24, height: 24)
-            arrow.frame = arrowBox.frame
-            right -= 24 + 10
+            arrowBox.frame = NSRect(x: bounds.width - CommandBarInks.arrowTileTrailing - 24, y: (h - 24) / 2, width: 24, height: 24)
+            arrow.frame = arrowBox.frame.offsetBy(dx: 0, dy: CommandBarType.Arrow.drop)
+            right = arrowBox.frame.minX - CommandBarInks.arrowTileGap
         }
         if !deleteTile.isHidden {
             deleteTile.frame = NSRect(x: right - 24, y: (h - 24) / 2, width: 24, height: 24)

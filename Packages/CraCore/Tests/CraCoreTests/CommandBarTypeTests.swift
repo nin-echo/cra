@@ -27,9 +27,11 @@ struct CommandBarTypeTests {
         let ink = CommandBarType.Arrow.path(centre: centre)
             .copy(strokingWithWidth: CommandBarType.Arrow.line, lineCap: .round, lineJoin: .round, miterLimit: 10)
             .boundingBoxOfPath
-        // Arc's arrow: 12.1 pt across, 12.4 pt tall (SF's arrow.right at 17 pt medium: 15.5 by 13.5).
-        #expect(abs(ink.width - 12.1) < 0.15)
-        #expect(abs(ink.height - 12.4) < 0.15)
+        // Arc's arrow: 13 pt across, 13.4 pt tall, its line 1.75 pt: 26 by 26 pixels at 2x and 4.0 across the line
+        // (Arc 1.178.2, 19 Dec 2026). SF's arrow.right at 17 pt medium was 15.5 by 13.5.
+        #expect(abs(ink.width - 13) < 0.15)
+        #expect(abs(ink.height - 13.4) < 0.15)
+        #expect(CommandBarType.Arrow.line == 1.75 && CommandBarType.Arrow.drop == 0.5)
         #expect(abs(ink.midX - tile.midX) < 0.1)
         #expect(abs(ink.midY - tile.midY) < 0.1)
         #expect(abs(CommandBarType.Arrow.inkSize.width - ink.width) < 0.01)

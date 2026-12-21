@@ -19,13 +19,17 @@ public enum CommandBarType {
     public static let trailingWeight = Weight.medium
 
     /// The arrow on a row's trailing tile (and on a space row's leading tile), Arc's own and not SF's `arrow.right`,
-    /// whose head is shorter than its shaft: on Arc's tile its shaft runs 10.7 pt between the line's middles, its head's
-    /// arms 5.5 pt back and 5.5 pt out at 45°, the line 1.4 pt with round ends. Its ink is 12.1 pt wide and 12.4 pt
-    /// tall, centred on the 24 pt tile. Cra's `arrow.right` at 17 pt medium was 15.5 by 13.5, the line 1.9 pt.
+    /// whose head is shorter than its shaft: on Arc's tile its shaft runs 11.25 pt between the line's middles, its head's
+    /// arms 5.825 pt back and 5.825 pt out at 45°, the line 1.75 pt with round ends. Its ink is 13 pt wide and 13.4 pt
+    /// tall, across the 24 pt tile's middle and `drop` below it. Cra's `arrow.right` at 17 pt medium was 15.5 by 13.5,
+    /// the line 1.9 pt; then, from #1759, 12.1 by 12.4 with a 1.4 pt line, which on Arc 1.178.2 (19 Dec 2026, 2x, light
+    /// and dark, three rows of each) read 24 by 24 pixels and 3.25 across the line where Arc's reads 26 by 26 and 4.0.
     public enum Arrow {
-        public static let shaft: CGFloat = 10.7
-        public static let arm: CGFloat = 5.5
-        public static let line: CGFloat = 1.4
+        public static let shaft: CGFloat = 11.25
+        public static let arm: CGFloat = 5.825
+        public static let line: CGFloat = 1.75
+        /// How far below the tile's middle the ink's middle is: Arc's leaves 12 pixels above it and 10 below at 2x.
+        public static let drop: CGFloat = 0.5
 
         /// The ink's size: the shaft and the line's round ends across, the two arms and the line's ends down.
         public static var inkSize: CGSize { CGSize(width: shaft + line, height: 2 * arm + line) }

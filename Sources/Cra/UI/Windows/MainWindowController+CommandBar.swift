@@ -144,6 +144,9 @@ extension MainWindowController {
 
     func positionCommandPanel() {
         guard let window else { return }
+        // Only the bar over the page has the divider's half point (CommandBarView.dividerRoom).
+        var room: CGFloat = 0
+        defer { commandHost.dividerRoom = room }
         if commandBarOverDeveloperBar, let bar = (shell.focusedCard?.toolbarHost as? PaneToolbarView)?.addressBarOnScreen?.bar {
             // Its top on the bar's, the card's width; the rows drop across the page (#663 follow-up, ToolbarAddressPanel).
             let h = CGFloat(ToolbarAddressPanel.height(rows: commandBar.rowPlaces, barHeight: Double(bar.height)))
@@ -163,12 +166,15 @@ extension MainWindowController {
             commandPanel.setFrame(NSRect(x: box.minX, y: box.maxY - h, width: box.width, height: h), display: true)
             return
         }
-        let h = CommandBarView.height(forRows: commandBar.rowPlaces)
+        // Half a point more under the field when it has rows, and the frame's top on the hairline (CommandBarPlacement).
+        room = commandBar.rowPlaces > 0 ? CGFloat(CommandBarPlacement.hairline) : 0
+        // Whole points: with the half point the window is the next one up, and the bar's shape leaves it clear.
+        let h = (CommandBarView.height(forRows: commandBar.rowPlaces) + room).rounded(.up)
         let w = commandBar.panelWidth
         let wf = window.frame
         // The field stays put and rows hang below it, its top where Arc's is (CraCore CommandBarPlacement, #2006),
         // so a shorter list while typing doesn't move what you type into.
-        let top = CGFloat(CommandBarPlacement.top(windowMinY: Double(wf.minY), windowHeight: Double(wf.height)))
+        let top = CGFloat(CommandBarPlacement.frameTop(windowMinY: Double(wf.minY), windowHeight: Double(wf.height)))
         commandPanel.setFrame(NSRect(x: wf.midX - w / 2, y: top - h, width: w, height: h), display: true)
     }
 
