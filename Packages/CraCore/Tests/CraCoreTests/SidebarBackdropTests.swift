@@ -20,6 +20,17 @@ struct SidebarBackdropTests {
         }
     }
 
+    /// The floating sidebar on macOS Dark lets as much of the page through as Arc's: 0.29 of what lies behind it, twice
+    /// the 0.14 of AppKit's dark material under 15 % white, and over a white page it stays where Arc's is, 2 under the
+    /// 109 Cra's had. With 0.14 its top over the dark developer bar read 10 lighter than Arc's.
+    @Test func theFloatingSidebarOnDarkLetsThePageThroughAsArcsDoes() {
+        let ground = SidebarBackdrop.floatingDarkNative
+        let through = (1 - ground.liftTop) * (1 - ground.dim)
+        #expect(ground.source == .blur)
+        #expect(abs(through - 2.1 * 0.14) < 0.01)
+        #expect(abs(255 * (ground.liftTop + through) - 107) < 1.5)
+    }
+
     let vibrant = SidebarBackdrop.Vibrant(dim: 0.36, liftTop: 0.35, liftBottom: 0.37, dimInactive: 1, liftInactive: 0.28)
 
     func resolve(solid: Bool, active: Bool = true, fullscreen: Bool = false, reduce: Bool = false, tint: Bool = true) -> SidebarBackdrop {
@@ -289,6 +300,20 @@ struct SidebarBackdropTests {
         #expect(SidebarBackdrop.floatingLift(dark: false, reduceTransparency: true, lift: 0.35) == 0)
         #expect(SidebarBackdrop.floatingLift(dark: true, reduceTransparency: false, lift: 0.35) == 0.15)
         #expect(SidebarBackdrop.floatingLift(dark: true, reduceTransparency: true, lift: 0.35) == 0.15)
+    }
+
+    /// Arc 1.178.2 on macOS 27.4 Light (19 Dec 2026, the sidebar held out over a window with no tab): the ground under
+    /// the theme is almost white, under a navy one-colour space too.
+    @Test func onMacOSLightTheFloatingSidebarLiesOnAnAlmostWhiteGround() {
+        #expect(SidebarBackdrop.floatingLift(dark: false, reduceTransparency: false, lift: 0.35, macOSDark: false) == 0.88)
+        #expect(SidebarBackdrop.floatingLift(dark: false, reduceTransparency: true, lift: 0.35, macOSDark: false) == 0, "Reduce transparency keeps its opaque fill")
+        for (paletteDark, lightMaterial) in [(true, false), (false, false), (false, true), (true, true)] {
+            #expect(!SidebarBackdrop.floatingMaterialDark(paletteDark: paletteDark, overMaterial: true, lightMaterial: lightMaterial, macOSDark: false),
+                    "on macOS Light a theme over the material floats on the light one, a navy space too")
+        }
+        #expect(SidebarBackdrop.floatingMaterialDark(paletteDark: true, overMaterial: false, lightMaterial: false, macOSDark: false),
+                "a dark gradient that isn't over the material keeps its own: not measured on macOS Light")
+        #expect(SidebarBackdrop.floatingMaterialDark(paletteDark: true, overMaterial: true, lightMaterial: false, macOSDark: true), "macOS Dark is as before")
     }
 
     /// AppKit's material follows its window, not the app (GitHub #156): a window restored from the Dock
