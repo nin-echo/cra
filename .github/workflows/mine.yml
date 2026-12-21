@@ -88,6 +88,24 @@ jobs:
           { echo "upstream=$upstream"; echo "main=$main"; echo "release=$release"; echo "build=$build"; } >> "$GITHUB_OUTPUT"
           echo "$release (latest: ${latest:-none}, $age days old): build=$build ${why:+($why)}"
 
+  # A fork waits for upstream's engine to follow Chrome; a day of that is normal. Once Chrome published a security fix
+  # more than three days ago and the engine upstream's main pins still lacks it, this job fails, so GitHub mails the
+  # fork's owner (docs/release.md, "A fork's engine", says what to do then). It reads upstream's main, which is what
+  # the build job builds on, and holds no build back.
+  engine-alert:
+    name: No Chrome security fix missing for 3 days
+    if: github.repository != 'VictorKildahl/cra'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - name: Upstream's engine, its patches and its check, as its main has them
+        run: |
+          git fetch --depth 1 https://github.com/VictorKildahl/cra.git main
+          git checkout FETCH_HEAD -- scripts/fetch-engine.sh scripts/engine-security.py engine/chromium/patches
+      - name: Chrome's security fixes against the engine
+        run: python3 -I scripts/mine-engine-alert.py 3
+
   build:
     name: Build, sign, publish
     needs: check
@@ -126,6 +144,23 @@ jobs:
         with:
           path: vendor/sparkle
           key: sparkle-${{ hashFiles('scripts/fetch-sparkle.sh') }}
+
+      # Upstream can replace an engine release's file, and this run signs what is in it. So the SHA-256 of each
+      # archive is kept from the first build with it (engine-pins.txt, on this repository's newest release), and an
+      # archive that differs later stops the run here, before anything of it runs (scripts/mine-engine-pin.sh).
+      - name: The engine is the archive first built with
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last="$(gh release list -R "$GITHUB_REPOSITORY" --limit 1 --json tagName -q '.[0].tagName // empty')"
+          if [ -n "$last" ]; then
+            assets="$(gh release view "$last" -R "$GITHUB_REPOSITORY" --json assets -q '.assets[].name')"
+            if grep -qx engine-pins.txt <<<"$assets"; then
+              gh release download "$last" -R "$GITHUB_REPOSITORY" --pattern engine-pins.txt --dir "$RUNNER_TEMP"
+            fi
+          fi
+          scripts/fetch-engine.sh
+          scripts/mine-engine-pin.sh "$RUNNER_TEMP/engine-pins.txt" vendor/engine
 
       # Once more when they fail: a harness that reads an animation between two frames ("Floating sidebar", the fade
       # after a settle) failed on a busy runner on code it had passed 35 minutes before, and nobody watches this run.
@@ -216,5 +251,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$RELEASE" build/dist/Cra.zip build/dist/appcast.xml build/dist/appcast-stable.xml \
+            "$RUNNER_TEMP/engine-pins.txt" \
             --target daily-driver --latest --title "Personal build on Cra ${UPSTREAM#v}" \
             --notes "A personal build of this fork, for its owner's Macs. Not a release of Cra: those are at https://github.com/VictorKildahl/cra/releases."

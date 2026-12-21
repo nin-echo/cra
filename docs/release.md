@@ -459,6 +459,32 @@ With the profile the build takes its App ID's bundle identifier (`CRA_BUNDLE_ID`
   (`CloudSync.containerID`) and its record types are deployed in upstream's container, and the engine's keychain groups
   name upstream's team.
 
+## A fork's engine
+
+A fork's builds take the engine upstream publishes: the engine is Chrome with Cra's patches built in, so no public
+build of Chromium can stand in for it, and building it takes a Mac two hours and more a Chrome version (below).
+`.github/workflows/mine.yml` keeps two watches on it.
+
+**The archive it first built with.** The owner of a GitHub release can replace its files, and the fork's build signs
+what is in them. `scripts/fetch-engine.sh` leaves the SHA-256 of the archive it downloaded, and
+`scripts/mine-engine-pin.sh` records it at the first build with an engine release, in `engine-pins.txt` on the fork's
+newest release, one `<sha256> <url>` a line. A later build that finds another file at the same address stops before
+anything of it runs. It is trust on first use: it says the file is the one first built with, not that upstream built
+it well. When the run stops, ask upstream why the file changed (a changed build should carry a new `-<n>` suffix).
+To accept the new file, take its line out of the record:
+
+    gh release download --pattern engine-pins.txt        # from the newest release
+    # delete the line of that address, then
+    gh release upload <newest tag> engine-pins.txt --clobber
+
+**A security fix missing for days.** Upstream follows Chrome's security releases within about a day.
+`scripts/mine-engine-alert.py 3` fails the run's "No Chrome security fix missing for 3 days" job, and GitHub mails it,
+once Chrome published a fix more than three days ago and the engine upstream's main pins still lacks it; it names the
+CVEs and the Chrome build that has them. The build job goes on beside it. Then either wait for upstream, or build that
+Chrome version here ("The Chromium engine" below), publish it as an engine release of the fork and point the build at
+it with `ENGINE_URL`. Upstream's hourly `engine-updates.yml` also runs in a fork and fails there when the fork has
+Issues off, which most do: it reports by opening an issue.
+
 ## The Chromium engine
 
 Cra runs on Chrome's own framework with Cra's layer, patches and branding built in: the engine

@@ -20,6 +20,8 @@ echo "Downloading the engine ${ENGINE_RELEASE} (${CPU})..."
 rm -rf "$DIR-download"
 mkdir -p "$DIR-download"
 python3 scripts/download-release.py "$URL" "$DIR-download/engine.tar.xz"
+# The archive's SHA-256: a fork checks that an engine is the file it first built with (scripts/mine-engine-pin.sh).
+SHA256="$(shasum -a 256 < "$DIR-download/engine.tar.xz" | cut -d' ' -f1)"
 tar -xJf "$DIR-download/engine.tar.xz" -C "$DIR-download"
 [ -d "$DIR-download/Cra Framework.framework" ] || { echo "No Cra Framework.framework in $URL" >&2; exit 1; }
 rm -rf "$DIR"
@@ -27,3 +29,4 @@ mkdir -p "$DIR"
 mv "$DIR-download/Cra Framework.framework" "$DIR/"
 rm -rf "$DIR-download"
 echo "$URL" > "$DIR/.cra-source"
+echo "$SHA256" > "$DIR/.cra-sha256"
