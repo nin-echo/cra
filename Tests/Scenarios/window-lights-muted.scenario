@@ -1,0 +1,29 @@
+# The browser window's traffic lights rest as Arc's do: three muted discs, a faint ring of each light's colour around
+# a tenth of black, until the pointer is over them; then they are AppKit's own, in colour with their symbols
+# (WindowLightsLook, Arc 1.178.2 on 19 Dec 2026). Upstream keeps them in colour in the window in use (#1321); the fork's
+# owner prefers Arc's. The floating sidebar's lights rest the same way. `system` is a macOS before 26, whose buttons
+# AppKit draws in their cells: they keep AppKit's look. `area=frame`: the hover area is the window frame's, where
+# AppKit's own is; on the title bar's view it heard nothing and the lights stayed grey under the pointer.
+budget rss=600 stalls50=10
+seed settings.json {"hasSeenImportPrompt": true, "toolbarDefaultMigrated": true}
+cra://open?url=${PAGE}?n=lights
+expect-log loaded 127\.0\.0\.1 \(HTTP 200\)
+wait 1
+cra://debug?windowButtons=rest
+expect-log window buttons rest: main0 rest=(muted|system) floating=- area=frame$
+reject-log window buttons rest: main0 rest=(shown|mixed)
+cra://debug?windowButtons=over&lightsHover=1
+expect-log window buttons over: main0 rest=(shown|system) floating=- area=frame$
+cra://debug?windowButtons=away&lightsHover=0
+expect-log window buttons away: main0 rest=(muted|system) floating=- area=frame$
+# Muted, they are still three equal discs at full strength, and the buttons under them take the clicks (#1548).
+expect-log window buttons away: main0 discs equal 14x14@1\.0,14x14@1\.0,14x14@1\.0 floating=-$
+cra://action/toggleSidebar
+wait 2
+cra://debug?floatingSidebar=hold
+wait 1
+cra://debug?windowButtons=floating
+expect-log window buttons floating: main0 rest=\S+ floating=(muted|system) area=\S+$
+cra://debug?floatingSidebar=release
+cra://debug?floatingSidebar=0
+reject-log fault:

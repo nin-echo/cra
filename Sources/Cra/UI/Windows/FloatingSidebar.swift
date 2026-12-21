@@ -2059,6 +2059,7 @@ final class FloatingSidebarPanel: FloatingSidebarPanelBase {
             if button.responds(to: Self.keyStateChanged) { button.perform(Self.keyStateChanged) }
             button.needsDisplay = true
         }
+        MutedWindowLights.sync(self)
     }
 }
 
@@ -2141,6 +2142,7 @@ final class FloatingTrafficLights: NSView {
     func align(in sidebar: NSRect) {
         setFrameOrigin(NSPoint(x: TrafficLightLayout.leading - buttonFrame.minX,
                                y: sidebar.maxY - CraMetrics.titleRowCenter - buttonFrame.midY))
+        places.first?.button.window.map(MutedWindowLights.sync)
     }
 
     /// Scenarios (#1175): the green button pressed, as a click on it does.
