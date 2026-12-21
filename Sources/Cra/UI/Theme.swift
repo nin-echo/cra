@@ -210,8 +210,9 @@ extension SpaceTheme {
         let material = glass ? SidebarGlass.ground(dark: dark) : overMaterial && lightMaterial ? 0.75 : 0.2
         let ground = alphaTop < 1 ? Color(white: material).blendedToward(stops[0], alphaTop) : stops[0]
         let darkFill = ground.blendedToward(.white, 0.14)
-        let bottom = overlay.map { stops[stops.count - 1].blendedToward($0, SpaceGradient.overlayOpacity(at: 1)) } ?? stops[stops.count - 1]
-        let playerGround = alphaBottom < 1 ? Color(white: material).blendedToward(bottom, alphaBottom) : bottom
+        let last = stops[stops.count - 1]
+        let below = alphaBottom < 1 ? Color(white: material).blendedToward(last, alphaBottom) : last
+        let playerGround = overlay.map { below.blendedToward($0, SpaceGradient.overlayLayerOpacity(at: 1, baseOpacity: alphaBottom)) } ?? below
         var palette = SpacePalette(
             isDark: dark,
             gradientColors: stops,
@@ -428,9 +429,10 @@ struct SpaceBackground: View {
     }
 
     /// A gradient layer's start and end for a frame of `size` (unit points, y up as Core Animation has them).
-    static func layerAxis(_ size: CGSize) -> (start: CGPoint, end: CGPoint) {
+    /// `window`: the window's size for a frame that is a part of it at its top left (SpaceGradient.unitEnd).
+    static func layerAxis(_ size: CGSize, window: CGSize? = nil) -> (start: CGPoint, end: CGPoint) {
         guard size.width > 0, size.height > 0 else { return (CGPoint(x: 0.5, y: 1), CGPoint(x: 0.5, y: 0)) }
-        let e = SpaceGradient.unitEnd(width: size.width, height: size.height)
+        let e = SpaceGradient.unitEnd(width: size.width, height: size.height, window: window.map { ($0.width, $0.height) })
         return (CGPoint(x: 0, y: 1), CGPoint(x: e.x, y: 1 - e.y))
     }
 
@@ -672,16 +674,23 @@ final class PagedGradientView: NSView {
         gradient.frame = bounds
         overlay.frame = gradient.bounds
         for view in grainViews.values { view.frame = bounds }
-        // Arc's axis across the whole window (#669).
-        let axis = SpaceBackground.layerAxis(bounds.size)
-        gradient.startPoint = axis.start
-        gradient.endPoint = axis.end
-        materialCover?.layer.startPoint = axis.start
-        materialCover?.layer.endPoint = axis.end
+        applyAxis()
         fadeMask.frame = bounds
         applyFade()
         CATransaction.commit()
         update()
+    }
+
+    /// Arc's axis across the whole window (#669). The floating sidebar's panel is a child of that window and shows
+    /// the window's gradient, not one that ends at its own corner.
+    /// shortcut: read at layout and on each update, so a width-only resize of the window moves the floating
+    /// sidebar's axis at its next update; observe the window's frame if that ever shows.
+    private func applyAxis() {
+        let axis = SpaceBackground.layerAxis(bounds.size, window: premultiplied ? (window?.parent ?? window)?.frame.size : nil)
+        gradient.startPoint = axis.start
+        gradient.endPoint = axis.end
+        materialCover?.layer.startPoint = axis.start
+        materialCover?.layer.endPoint = axis.end
     }
 
     private func update() {
@@ -748,6 +757,7 @@ final class PagedGradientView: NSView {
 
         CATransaction.begin()
         CATransaction.setDisableActions(true)
+        if premultiplied { applyAxis() }
         if materialHandoff == nil { setColors(target) }
         overlay.colors = overlayTarget
         if let spring {

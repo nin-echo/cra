@@ -714,6 +714,12 @@ extension AppDelegate {
                 main.sidebarUI.spaceSwipeTracking = wasTracking
                 return true
             }
+            // floating=1: the floating sidebar's own gradient layer, which keeps the window's axis (Arc 1.178, 19 Dec 2026).
+            if dict["floating"] == "1" {
+                let floating = main.floatingSidebar?.contentRoot.flatMap(find)
+                CraLog.note("space gradient \(label): " + (floating?.debugReadout ?? "no floating gradient"))
+                return true
+            }
             if dict["floatingPalette"] == "1" {
                 guard let panel = main.floatingSidebar?.contentRoot,
                       let floating = find(panel) else {

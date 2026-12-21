@@ -321,6 +321,20 @@ extension SidebarStore {
         prefs = prefsStore.load(or: { WindowPrefs() })
         var loaded = settingsStore.load(or: { AppSettings() })
         loaded.migrateToolbarDefault(arcShowsToolbar: ArcImporter.showsToolbar)
+        // Gradients an older Cra imported from Arc as baked stops become Arc's own dots, once, while Arc's file is
+        // here to read them from (ArcThemeImport.refitted): they drew pale and nearly opaque where Arc's are see-through.
+        var refitted = false
+        if loaded.refitsArcGradients {
+            loaded.arcGradientsRefitted = true
+            refitted = true
+            if spaces.values.contains(where: { ArcThemeImport.isBakedGradient($0.theme) }), let arc = ArcImporter.sidebarData {
+                for (id, space) in spaces {
+                    guard let theme = ArcThemeImport.refitted(space.theme, inSidebar: arc) else { continue }
+                    spaces[id]?.theme = theme
+                    CraLog.note("arc gradient re-fitted: \(space.title) key=\((theme.key ?? []).joined(separator: ","))")
+                }
+            }
+        }
         settings = loaded
         // Settings ▸ General ▸ "Reset pinned tabs when Cra opens" (PinnedLaunchReset): back on their pinned pages before
         // any page loads, so the selected one opens there too.
@@ -348,6 +362,8 @@ extension SidebarStore {
         for h in loadedHistory { history[h.url] = h }
         ranking = loadedRanking
         quickActions = QuickActions(loadedQuickActions)
+        // The mark and the themes it changed are saved together, not at whatever changes the sidebar next.
+        if refitted { save(); scheduleSettingsSave() }
     }
 
     func withPinningWindow(_ windowID: UUID, _ change: () -> Void) {

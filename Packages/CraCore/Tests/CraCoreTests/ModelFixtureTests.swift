@@ -678,6 +678,14 @@ struct ModelFixtureTests {
     @Test func decodingNeverReadsArc() throws {
         let settings = try Self.decoder.decode(AppSettings.self, from: Self.data("input", "settings-empty.json"))
         #expect(!settings.toolbarDefaultMigrated && !settings.showToolbar, "the decoder leaves the toolbar for the migration")
+        #expect(!settings.arcGradientsRefitted && AppSettings().arcGradientsRefitted,
+                "settings saved before the re-fit ask for it once; a new profile has nothing to re-fit")
+        var glass = settings
+        glass.translucentSidebar = true
+        #expect(settings.refitsArcGradients && !glass.refitsArcGradients && !AppSettings().refitsArcGradients,
+                "under the translucent sidebar the re-fit waits: it would turn a pale glass dark on a dark Mac")
+        glass.translucentSidebar = false
+        #expect(glass.refitsArcGradients, "and runs at the first launch with the glass off")
     }
 
     @Test(arguments: [(true as Bool?, true), (false, false), (nil, false)])

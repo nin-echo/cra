@@ -56,21 +56,20 @@ struct ArcThreeColourTests {
         }
     }
 
-    /// Over a see-through base the overlay keeps its share of the tint: its contribution against the base's is what
-    /// it is over an opaque base. Over an opaque base the layer is the curve itself.
+    /// Over a see-through base the overlay is as see-through as the base, as Arc 1.178 draws it (19 Dec 2026). Over an
+    /// opaque base the layer is the curve itself.
     @Test(.bug("https://github.com/VictorKildahl/cra/issues/1581"))
-    func overASeeThroughBaseTheOverlayKeepsItsShare() {
+    func overASeeThroughBaseTheOverlayIsAsSeeThroughAsTheBase() {
         for t in [0.25, 0.5, 1.0] {
             let r = SpaceGradient.overlayOpacity(at: t)
             #expect(abs(SpaceGradient.overlayLayerOpacity(at: t, baseOpacity: 1) - r) < 1e-12)
             for a in [0.3, 0.5, 0.8] {
-                let b = SpaceGradient.overlayLayerOpacity(at: t, baseOpacity: a)
-                // Layered: material·(1-a)(1-b) + base·a(1-b) + overlay·b; the overlay against the base as r against 1-r.
-                #expect(abs(b / (a * (1 - b)) - r / (1 - r)) < 1e-9)
-                #expect(b <= r)
+                #expect(abs(SpaceGradient.overlayLayerOpacity(at: t, baseOpacity: a) - a * r) < 1e-12)
             }
         }
         #expect(SpaceGradient.overlayLayerOpacity(at: 0, baseOpacity: 0.5) == 0)
+        // The user's teal space (0.567) at the bottom: the third colour is a little over half of what shows, not 0.87.
+        #expect(abs(SpaceGradient.overlayLayerOpacity(at: 1, baseOpacity: 0.567) - 0.522) < 0.001)
     }
 
     /// The pad's first two colours are the base, the third the overlay, the order Arc's editor shows its dots in
@@ -112,7 +111,7 @@ struct ArcThreeColourTests {
     @Test(.bug("https://github.com/VictorKildahl/cra/issues/1581"))
     func anImportFromBeforeStillFindsItsDots() throws {
         let file = try ArcThemePadTests.sidebarFile()
-        var before = try #require(ArcThemeImport.theme(from: ArcThemePadTests.space("gradientVibrantLight")))
+        var before = ArcThemeImportTests.bakedVibrantLight
         before.colors = ["#F1E58A", "#FBC67D"]
         #expect(ArcThemeImport.pad(for: before, inSidebar: file) == ArcThemePadTests.arcPads[0].pad)
     }

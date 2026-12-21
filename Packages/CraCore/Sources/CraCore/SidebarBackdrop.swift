@@ -81,7 +81,7 @@ public struct SidebarBackdrop: Equatable, Sendable {
     public static func resolve(
         solid: Bool, active: Bool, fullscreen: Bool, reduceTransparency: Bool,
         tintAvailable: Bool, vibrant: Vibrant, lightMaterial: Bool = false, darkGradient: Bool = false,
-        oneColour: Bool = false, macOSDark: Bool = false
+        oneColour: Bool = false, macOSDark: Bool = false, macOSMajor: Int = 26
     ) -> SidebarBackdrop {
         if solid {
             if reduceTransparency { return solidReduced }
@@ -95,7 +95,7 @@ public struct SidebarBackdrop: Equatable, Sendable {
             // On macOS Dark a one-colour space is drawn over a darker material (Arc 1.174, 28 Nov 2026, #876); the
             // 63 + 0.529 · backdrop one is macOS Light's.
             var b = lightMaterial ? solidActiveLight : darkGradient ? solidActiveDarkGradient
-                : macOSDark && oneColour ? solidActiveDarkOneColour : solidActive
+                : macOSDark && oneColour && darkensOneColour(macOSMajor: macOSMajor) ? solidActiveDarkOneColour : solidActive
             if fullscreen && tintAvailable { b.source = .desktopTint }
             return b
         }
@@ -107,6 +107,13 @@ public struct SidebarBackdrop: Equatable, Sendable {
             liftTop: full ? vibrant.liftTop : vibrant.liftInactive,
             liftBottom: full ? vibrant.liftBottom : vibrant.liftInactive)
     }
+
+    /// Whether an active one-colour space on macOS Dark takes the darker material (#876, measured on macOS 26.7 with Arc
+    /// 1.174). On macOS 27 Arc doesn't: Arc 1.178.2 on macOS 27.4 Dark (19 Dec 2026) drew navy #26456B at 0.8 as
+    /// 52/66/89 over black and 100/115/138 over white, the 63 + 0.53 · backdrop material's 48/68/93 and 94/114/139,
+    /// where the darker one gives 43/57/79 and 74/88/110. One space on one Mac: the inactive fill, the dark
+    /// gradient's material and the floating sidebar's ground were not measured there and stay as they are.
+    public static func darkensOneColour(macOSMajor: Int) -> Bool { macOSMajor < 27 }
 
     /// Whether a window's sidebar draws its active look. It is AppKit's `followsWindowActiveState`, and so
     /// Arc's sidebar: the app is active and the window holds key or main. Cra's page windows are children of

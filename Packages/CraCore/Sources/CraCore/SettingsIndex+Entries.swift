@@ -222,6 +222,7 @@ extension SettingsIndex {
         SettingsEntry(tab: .system, page: .environment, section: "Memory", title: "Sites…", detail: "", marked: false),
         SettingsEntry(tab: .system, page: .environment, section: "", title: "Power", detail: "", marked: true),
         SettingsEntry(tab: .system, page: .environment, section: "Power", title: "Power saving mode", detail: "Windows drop their shadow to save power, like Arc’s Battery Saver.", marked: true),
+        SettingsEntry(tab: .system, page: .environment, section: "Power", title: "Opaque window while the sidebar is hidden", detail: "With the sidebar hidden, the window’s edge takes the theme’s flat colour instead of the blur, so pages scroll, animate and zoom more smoothly.", marked: true),
         SettingsEntry(tab: .system, page: .environment, section: "", title: "Type an Address", detail: "", marked: false),
         SettingsEntry(tab: .system, page: .environment, section: "", title: "Scope", detail: "", marked: false),
         SettingsEntry(tab: .system, page: .reports, section: "", title: "Record performance", detail: "Cra measures itself on this Mac: freezes, CPU and memory per process, tab timings.", marked: true),

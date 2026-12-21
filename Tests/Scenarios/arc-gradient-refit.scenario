@@ -1,0 +1,15 @@
+# A space an older Cra imported from Arc as baked stops (a see-through light gradient: pale and nearly opaque where
+# Arc's is see-through, measured against Arc 1.178.2 on macOS 27.4, docs/arc-reverse-engineering.md) becomes Arc's own
+# dots once, at the first launch of a build that knows how: settings.json has no `arcGradientsRefitted` mark yet, and
+# CRA_ARC_DIR holds the Arc file the space came from. The theme and the mark are saved, so the next launch reads
+# nothing of Arc's.
+env CRA_ARC_DIR=${FIXTURES}/ArcThemes
+budget rss=800 stalls50=20
+pace 0.5
+seed sidebar.json {"version":1,"spaceOrder":["A0000000-0000-0000-0000-000000000001"],"spaces":[{"id":"A0000000-0000-0000-0000-000000000001","title":"Sunny","emoji":"☀️","theme":{"colors":["#F1E58A","#FBC67D"],"intensity":0.25217215013901756,"noise":0.35,"appearance":"light","vibrant":true,"accent":"#F8D558"},"favoritesContainerID":"C0000000-0000-0000-0000-000000000011","pinnedContainerID":"C0000000-0000-0000-0000-000000000012","todayContainerID":"C0000000-0000-0000-0000-000000000013","createdAt":"2026-11-06T08:00:00Z"}],"items":[{"id":"C0000000-0000-0000-0000-000000000011","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"favorites":{"spaceID":"A0000000-0000-0000-0000-000000000001"}}}}},{"id":"C0000000-0000-0000-0000-000000000012","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"pinned":{"spaceID":"A0000000-0000-0000-0000-000000000001"}}}}},{"id":"C0000000-0000-0000-0000-000000000013","children":[],"isUnread":false,"createdAt":"2026-11-06T08:00:00Z","data":{"container":{"_0":{"today":{"spaceID":"A0000000-0000-0000-0000-000000000001"}}}}}]}
+seed settings.json {"hasSeenImportPrompt": true, "toolbarDefaultMigrated": true}
+wait 3
+expect-log arc gradient re-fitted: Sunny key=#F8D558,#A4F454,#FF7567$
+expect-file sidebar.json "key":\["#F8D558","#A4F454","#FF7567"\]
+expect-file settings.json "arcGradientsRefitted" ?: ?true
+reject-log fault:

@@ -257,6 +257,9 @@ enum ArcImporter {
         return ArcHabitsImport.arcKeys.reduce(into: [:]) { out, key in out[key] = defaults?.object(forKey: key) }
     }
 
+    /// Arc's StorableSidebar.json as it is on disk; nil without Arc.
+    static var sidebarData: Data? { try? Data(contentsOf: supportDir.appendingPathComponent("StorableSidebar.json")) }
+
     /// The editor's pad for a space imported from Arc (#1330): the dots Arc's own editor shows, from its file; nil for
     /// a theme with its own pad, or when Arc isn't here or none of its spaces has these colours. Read when Edit Theme
     /// Color… opens, so a launch never reads Arc's file for it.

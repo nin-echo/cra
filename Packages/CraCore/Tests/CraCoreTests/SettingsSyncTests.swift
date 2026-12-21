@@ -432,11 +432,12 @@ struct SettingsSyncTests {
         remote.httpsOnly = true
         remote.autoArchive = .sevenDays
         remote.toolbarDefaultMigrated = false
+        remote.arcGradientsRefitted = false
         let merged = mine.applyingSynced(remote)
         #expect(merged.httpsOnly && merged.autoArchive == .sevenDays)
         #expect(merged.downloadLocation(profileID: nil).askWhereToSave && merged.hasSeenImportPrompt)
         #expect(!merged.chromeEngine && merged.perfHidesSiteNames)
-        #expect(merged.toolbarDefaultMigrated, "a migration never runs again because of a synced file")
+        #expect(merged.toolbarDefaultMigrated && merged.arcGradientsRefitted, "a migration never runs again because of a synced file")
     }
 
     /// Review, 11 Dec 2026: the home page's Default Browser bar is about this Mac: a week's try started on another Mac (with

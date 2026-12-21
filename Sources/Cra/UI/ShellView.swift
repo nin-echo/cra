@@ -43,6 +43,25 @@ final class ShellView: NSView {
     /// System Settings ▸ Accessibility ▸ Display ▸ Reduce transparency (or Increase contrast):
     /// AppKit's materials, and Arc's sidebar, go opaque. The backdrop layer path follows (GitHub #156).
     private var reduceTransparency = ReduceTransparency.shared.isOn
+    /// Settings ▸ System ▸ "Opaque window while the sidebar is hidden" (WindowOpacity.flatBackdrop).
+    var opaqueWhenSidebarHidden = false { didSet { if opaqueWhenSidebarHidden != oldValue { refreshFlatBackdrop() } } }
+    /// Whether the backdrop was last drawn flat: Reduce transparency, or the switch with the sidebar away and a page
+    /// in every card.
+    private var flatBackdrop = ReduceTransparency.shared.isOn
+    private var wantsFlatBackdrop: Bool {
+        WindowOpacity.flatBackdrop(
+            reduceTransparency: reduceTransparency, opaqueWhenSidebarHidden: opaqueWhenSidebarHidden,
+            // A slide brings the sidebar in over the backdrop before `sidebarVisible` says so, at its end.
+            sidebarVisible: sidebarVisible || sidebarSlide != nil,
+            pagesFillCards: !paneCards.isEmpty && paneCards.allSatisfy { $0.backdropCover.opaque })
+    }
+    /// The backdrop drawn again when what makes it flat changed: the switch, the sidebar, a card's page.
+    private func refreshFlatBackdrop() {
+        let flat = wantsFlatBackdrop
+        guard flat != flatBackdrop else { return }
+        flatBackdrop = flat
+        invalidateSpaceBackdrop()
+    }
     var usesBackdropLayer: Bool { (solidBackdrop || vibrantLight || vibrantDark) && backdropLayer != nil }
     /// Lifts the dark blur toward Arc's mid-grey base before the gradient goes on.
     let vibrancyLift = NSView()
@@ -219,7 +238,7 @@ final class ShellView: NSView {
     var libraryRevealFromHidden: (reveal: CGFloat, library: CGFloat)? { didSet { needsLayout = true } }
     /// Off while the Library has the sidebar: its width is not the user's to drag.
     var sidebarResizable = true { didSet { needsLayout = true } }
-    var sidebarVisible = true { didSet { needsLayout = true } }
+    var sidebarVisible = true { didSet { needsLayout = true; if sidebarVisible != oldValue { refreshFlatBackdrop() } } }
     var floatingSidebar = false { didSet { needsLayout = true } }
     var contentFullscreen = false { didSet { needsLayout = true } }
     /// The tab whose page is in full screen: in a split it takes the whole content area and the other panes are out of
@@ -450,7 +469,7 @@ final class ShellView: NSView {
         if palette?.glass ?? glass {
             // An inactive window goes flat under the glass too (#2132).
             return SidebarGlass.backdrop(dark: !light, active: windowActive || t.forceActiveBlur, fullscreen: windowFullscreen,
-                                         reduceTransparency: reduceTransparency, tintAvailable: desktopTintLayer != nil)
+                                         reduceTransparency: flatBackdrop, tintAvailable: desktopTintLayer != nil)
         }
         let darkImport = palette.map { $0.vibrant && $0.isDark && !$0.solid } ?? (vibrantDark && !solidBackdrop)
         if darkImport {
@@ -458,17 +477,18 @@ final class ShellView: NSView {
             // with its 15% white lift. Share the capture with other translucent Spaces.
             let active = windowActive || t.forceActiveBlur
             if !active { return .init(source: .none, dim: 1, liftTop: 0.936, liftBottom: 0.936) }
-            if reduceTransparency { return .init(source: .none, dim: 1, liftTop: 0.337, liftBottom: 0.337) }
+            if flatBackdrop { return .init(source: .none, dim: 1, liftTop: 0.337, liftBottom: 0.337) }
             let source: SidebarBackdrop.Source = windowFullscreen && desktopTintLayer != nil ? .desktopTint : .blur
             return .init(source: source, dim: 0.804, liftTop: 0.287, liftBottom: 0.287)
         }
         return SidebarBackdrop.resolve(
             solid: palette?.solid ?? solidBackdrop, active: windowActive, fullscreen: windowFullscreen,
-            reduceTransparency: reduceTransparency, tintAvailable: desktopTintLayer != nil,
+            reduceTransparency: flatBackdrop, tintAvailable: desktopTintLayer != nil,
             vibrant: .init(dim: t.blurDim, liftTop: t.liftActive, liftBottom: t.liftActiveBottom,
                            dimInactive: t.blurDimInactive, liftInactive: t.liftInactive),
             lightMaterial: light, darkGradient: palette?.darkGradient ?? solidDarkGradient,
-            oneColour: palette?.oneColour ?? solidOneColour, macOSDark: palette?.macOSDark ?? macOSDark)
+            oneColour: palette?.oneColour ?? solidOneColour, macOSDark: palette?.macOSDark ?? macOSDark,
+            macOSMajor: DrawnWindowShadow.macOSMajor)
     }
 
     private var swipedBackdrop: SidebarBackdrop?
@@ -610,7 +630,7 @@ final class ShellView: NSView {
             // fresh, it drew nothing until the window server had resolved it (GitHub #156). It sits under
             // the capture and the fill, so at 0.05 it doesn't change the calibrated colours.
             if let tint = desktopTintLayer {
-                if reduceTransparency { tint.removeFromSuperlayer() } else if tint.superlayer == nil { backdropHost.layer?.insertSublayer(tint, at: 0) }
+                if flatBackdrop { tint.removeFromSuperlayer() } else if tint.superlayer == nil { backdropHost.layer?.insertSublayer(tint, at: 0) }
                 tint.opacity = backdrop.source == .desktopTint ? 1 : 0.05
             }
             // A capture added back on activation draws the substitute colour until it is live, where
@@ -620,6 +640,7 @@ final class ShellView: NSView {
             }
             CATransaction.commit()
             let state = (glass ? "glass, " : "") + backdrop.logLine(active: windowActive, reduceTransparency: reduceTransparency)
+                + (flatBackdrop && !reduceTransparency ? ", pages fill the window" : "")
             if state != loggedBackdrop {
                 loggedBackdrop = state
                 CraLog.note("sidebar backdrop: " + state)
@@ -745,6 +766,7 @@ final class ShellView: NSView {
         let reduce = ReduceTransparency.shared.isOn
         guard reduce != reduceTransparency else { return }
         reduceTransparency = reduce
+        flatBackdrop = wantsFlatBackdrop
         invalidateSpaceBackdrop()
     }
 
@@ -1630,6 +1652,7 @@ final class ShellView: NSView {
     /// Lays the captures out around the opaque page fills, so a page that redraws every frame (a video) no longer
     /// makes the window server rebuild the blur under it (#1402).
     func refreshBackdropCutout() {
+        refreshFlatBackdrop()
         guard let host = backdropLayer, let first = captures.first else { return }
         let bounds = backdropHost.bounds
         let shown = !contentContainer.isHidden && contentContainer.alphaValue == 1

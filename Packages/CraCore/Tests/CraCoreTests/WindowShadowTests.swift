@@ -1,3 +1,4 @@
+import Foundation
 import CraCore
 import CoreGraphics
 import Testing
@@ -25,6 +26,27 @@ struct WindowOpacityTests {
         #expect(WindowOpacity.opaque(backdrop: .solidInactive, swiping: false, hasSolidBackground: false))
         #expect(WindowOpacity.opaque(backdrop: .solidReduced, swiping: false, hasSolidBackground: false))
         #expect(WindowOpacity.opaque(backdrop: nil, swiping: false, hasSolidBackground: true))
+    }
+
+    /// Settings ▸ System ▸ "Opaque window while the sidebar is hidden": the flat fill only while the sidebar is away
+    /// and a page fills every card, so the blur stays wherever it shows.
+    @Test func theSwitchFlattensOnlyAWindowItsPagesFill() {
+        func flat(on: Bool = true, sidebar: Bool = false, pages: Bool = true, reduce: Bool = false) -> Bool {
+            WindowOpacity.flatBackdrop(reduceTransparency: reduce, opaqueWhenSidebarHidden: on, sidebarVisible: sidebar,
+                                       pagesFillCards: pages)
+        }
+        #expect(flat())
+        #expect(!flat(on: false), "off, the window keeps Arc's blur")
+        #expect(!flat(sidebar: true), "a docked sidebar shows the blur")
+        #expect(!flat(pages: false), "a card without a page shows the blur through it")
+        #expect(flat(on: false, sidebar: true, pages: false, reduce: true), "Reduce transparency is flat whatever the switch says")
+    }
+
+    @Test func theSwitchIsOnUntilSomeoneTurnsItOff() throws {
+        #expect(AppSettings().opaqueWindowWhenSidebarHidden)
+        #expect(try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8)).opaqueWindowWhenSidebarHidden)
+        let off = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"opaqueWindowWhenSidebarHidden": false}"#.utf8))
+        #expect(!off.opaqueWindowWhenSidebarHidden)
     }
 
     @Test(.bug("https://github.com/VictorKildahl/cra/issues/1068"))

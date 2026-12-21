@@ -23,11 +23,14 @@ public enum SpaceGradient {
     /// perpendicular to the axis in unit space, from its top left (x right, y down, 0...1 of the frame).
     /// Handing it `axis` divided by the frame turned the lines of one colour toward the frame's shape: 68°
     /// on a 1728×1084 window, not Arc's 45°. With the end at 2d·(w, h)/(w² + h²) they run at 45° in points.
-    public static func unitEnd(width: Double, height: Double) -> (x: Double, y: Double) {
+    /// `window`: the window's size when the frame is a part of it at its top left (the floating sidebar). Arc's
+    /// gradient is the window's there too: on a 1280×1410 window its floating sidebar's colour moves 0.55 as much
+    /// from left to right as the sidebar's own axis would make it (Arc 1.178, 19 Dec 2026).
+    public static func unitEnd(width: Double, height: Double, window: (width: Double, height: Double)? = nil) -> (x: Double, y: Double) {
         let w = max(0, width), h = max(0, height)
         let n = w * w + h * h
         guard n > 0 else { return (1, 1) }
-        let d = axis(width: w, height: h).end.x
+        let d = axis(width: window?.width ?? w, height: window?.height ?? h).end.x
         return (2 * d * w / n, 2 * d * h / n)
     }
 
@@ -94,13 +97,12 @@ public enum SpaceGradient {
     }
 
     /// The overlay layer's own opacity at `t` over a base drawn at `baseOpacity` (a see-through theme over its
-    /// material): the overlay and the base then show in the proportion `overlayOpacity` gives them over an opaque base,
-    /// so the third colour keeps Arc's share of the tint, and the material shows a little less where it is strongest.
-    /// Over an opaque base it is `overlayOpacity` itself.
+    /// material): Arc draws the third colour as see-through as the first two, `baseOpacity · overlayOpacity`. Fitted to
+    /// Arc 1.178 on macOS Light (19 Dec 2026, two three-colour themes at 0.57 and 0.65, 50 points of each sidebar):
+    /// 1.8 and 1.9/255 rms. Keeping the overlay's opaque share of the tint, as Cra did, was 3.6 and 5.7 and put up to
+    /// 20/255 too much of the third colour in the lower half. Over an opaque base it is `overlayOpacity` itself.
     public static func overlayLayerOpacity(at t: Double, baseOpacity: Double) -> Double {
-        let r = overlayOpacity(at: t), a = max(0, min(1, baseOpacity))
-        let d = 1 - r + a * r
-        return d > 0 ? a * r / d : 0
+        max(0, min(1, baseOpacity)) * overlayOpacity(at: t)
     }
 
     /// A theme's colours as Arc lays them out: the first two blend along the axis and a third, when there is one, is

@@ -4,11 +4,25 @@ import Foundation
 public enum ArcThemeImport {
     /// Arc's blendedGradient → SpaceTheme. An Auto theme (appearanceBased) keeps both halves and
     /// follows macOS; Light and Dark ones (single) keep their one look.
-    public static func theme(from space: [String: Any]) -> SpaceTheme? { theme(from: space, bakesOverlay: false) }
+    public static func theme(from space: [String: Any]) -> SpaceTheme? { theme(from: space, bakesOverlay: false, fit: .pad) }
+
+    /// How a see-through light gradient made in Arc's editor comes over.
+    enum Fit {
+        /// Stops baked out of Arc's colours for Cra's blur (the fit to Arc 1.170 at intensity 0.25): how Cra imported
+        /// one until the re-fit below, so an import saved then still finds its Arc space.
+        case stops
+        /// The editor's own dots, as Cra's editor saves them on Auto: the colours as they are over the material, which
+        /// follows macOS (SpaceThemeVariants). Arc 1.178.2 on macOS 27.4 (19 Dec 2026, a 1280 pt window over black and
+        /// white, two spaces at intensity 0.69 and 0.84): the sidebar read 123/145/144 and 117/122/166 at the top
+        /// over black, a fifth and a sixth of the backdrop showing through. The baked stops drew 185/208/208 and
+        /// 168/171/215 there, nearly opaque above an intensity of 0.56; the dots draw 125/146/143 and 115/120/163,
+        /// within 6 of Arc at every point measured, over black and over white.
+        case pad
+    }
 
     /// `bakesOverlay`: the overlay baked into two stops, as Cra imported a three-colour space until #1581, so an import
     /// saved then still finds its Arc space (`pad(for:inSidebar:)`).
-    static func theme(from space: [String: Any], bakesOverlay: Bool) -> SpaceTheme? {
+    static func theme(from space: [String: Any], bakesOverlay: Bool, fit: Fit = .stops) -> SpaceTheme? {
         guard let info = space["customInfo"] as? [String: Any], let wt = info["windowTheme"] as? [String: Any],
               let bg = wt["background"] as? [String: Any] else { return nil }
         if let ab = bg["appearanceBased"] as? [String: Any] {
@@ -27,7 +41,44 @@ public enum ArcThemeImport {
         // A `single` theme never follows macOS in Arc. Without `contentOverBackgroundAppearance` it
         // takes the side its colours suit (#171).
         if t.followsSystem { t.appearance = t.isDark ? "dark" : "light" }
+        if fit == .pad, let drawn = overMaterial(t, pad: pad(from: space)) { return drawn }
         return t
+    }
+
+    /// A see-through light gradient as its dots on Auto (`Fit.pad`), with the sliders and the texture `t` has; nil for
+    /// any other theme: one colour, an opaque or a dark gradient, an Auto theme with its own halves. Its colours
+    /// never change with macOS, as #171 asks: both halves are the same dots, and only the material under them follows.
+    private static func overMaterial(_ t: SpaceTheme, pad: ThemePad?) -> SpaceTheme? {
+        guard t.vibrant, !t.solid, t.dark == nil, t.appearance != "dark", let pad, pad.key.count >= 2 else { return nil }
+        var out = SpaceThemeVariants.theme(key: pad.key, intensity: t.intensity, noise: t.noise, appearance: "auto", wheel: pad.wheel)
+        out.texture = t.texture
+        return out
+    }
+
+    /// Whether a theme can be a see-through light gradient imported as baked stops: the only kind `refitted` changes,
+    /// so Arc's file is not read for a sidebar without one.
+    public static func isBakedGradient(_ theme: SpaceTheme) -> Bool {
+        theme.key == nil && theme.vibrant && !theme.solid && theme.dark == nil && theme.appearance != "dark"
+    }
+
+    /// A space's theme imported with the baked stops (`Fit.stops`, with or without #1581's third colour), as its
+    /// dots (`Fit.pad`): the Arc space in `data` (StorableSidebar.json) whose old import has these colours, imported
+    /// again, with the intensity, grain and texture the theme has now. nil when the theme is not such an import, or
+    /// no space of Arc's matches. Run once where sidebar.json is loaded, so a space imported earlier looks as Arc's.
+    public static func refitted(_ theme: SpaceTheme, inSidebar data: Data) -> SpaceTheme? {
+        guard isBakedGradient(theme),
+              let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let containers = (root["sidebar"] as? [String: Any])?["containers"] as? [[String: Any]] else { return nil }
+        for space in containers.flatMap({ ($0["spaces"] as? [Any] ?? []).compactMap { $0 as? [String: Any] } }) {
+            let old = [Self.theme(from: space, bakesOverlay: false), Self.theme(from: space, bakesOverlay: true)]
+            guard old.contains(where: { $0.map { $0.colors == theme.colors && $0.accent == theme.accent } ?? false }),
+                  let dots = Self.theme(from: space), let key = dots.key else { continue }
+            var new = SpaceThemeVariants.theme(key: key, intensity: theme.intensity, noise: theme.noise, appearance: "auto",
+                                               wheel: dots.wheel)
+            new.texture = theme.texture
+            return new
+        }
+        return nil
     }
 
     /// The dots Arc's editor shows for a space (#1330): the gradient's base colours, and a third that is the overlay's
@@ -61,7 +112,7 @@ public enum ArcThemeImport {
         // A container's `spaces` is Arc's id, value pairs: the values are the dictionaries.
         for space in containers.flatMap({ ($0["spaces"] as? [Any] ?? []).compactMap { $0 as? [String: Any] } }) {
             // A three-colour space imported before #1581 has its overlay baked into two stops.
-            let matches = [Self.theme(from: space), Self.theme(from: space, bakesOverlay: true)].contains { t in
+            let matches = [Self.theme(from: space, bakesOverlay: false), Self.theme(from: space, bakesOverlay: true)].contains { t in
                 t.map { $0.colors == theme.colors && $0.accent == theme.accent && $0.dark?.colors == theme.dark?.colors } ?? false
             }
             guard matches, let pad = pad(from: space) else { continue }
