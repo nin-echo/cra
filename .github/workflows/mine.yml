@@ -1,21 +1,22 @@
 name: Mine
 
-# A fork's own builds, so its installed copies update themselves (docs/release.md, "Updates"): daily-driver rebased
-# onto upstream's latest main, tested and built on GitHub's Mac, signed with the fork's own identity (its owner's
-# Developer ID, notarized by Apple, or one self-signed identity) and published as a release of this repository with a
-# Sparkle feed. Main, not the newest release: the fork's owner
-# wants every build on upstream's latest, and the tests below are the gate a release would have been.
+# A fork's own builds, so its installed copies update themselves (docs/release.md, "Updates"): daily-driver, tested
+# and built on GitHub's Mac, signed with the fork's own identity (its owner's Developer ID, notarized by Apple, or one
+# self-signed identity) and published as a release of this repository with a Sparkle feed.
 #
-# The rebase stays on the runner: the token can't push upstream's changes to workflow files. So a release is named
-# after its inputs (upstream's newest release for the version, the Chromium its main pins, main's commit and
-# daily-driver's). A conflict or a failing test stops the run, and GitHub mails that; the copies stay on the build
-# they have.
+# The fork follows upstream at the pace of Chrome's security releases (docs/release.md, "A fork's engine"): its owner
+# wants the build they have, and Chrome's fixes. So daily-driver is built where it stands while it pins the Chrome
+# upstream's main pins, and is rebased onto upstream's main, on the runner, only once main pins another: the engine
+# is Chrome with Cra's layer, and takes the app code of its day. The rebase stays on the runner: the token can't push
+# upstream's changes to workflow files. So a release is named after its inputs (upstream's newest release for the
+# version, the Chrome version, the upstream commit it is built on and daily-driver's). A conflict or a failing test
+# stops the run, and GitHub mails that; the copies stay on the build they have, and the rebase is then done by hand
+# and pushed.
 #
-# When it builds (the check job; every build is an update each copy installs, and with a self-signed identity a
-# Keychain question after it, so not on every move of main, which moves many times a day):
+# When it builds (scripts/mine-build-reason.sh; every build is an update each copy installs):
 #   - daily-driver moved, or the run was started by hand;
-#   - upstream released, or its main pins another Chromium: that is how Chrome's security fixes arrive, about weekly;
-#   - otherwise once main has moved and the last build is two weeks old.
+#   - upstream's main pins another Chrome version: that is how Chrome's security fixes arrive, about weekly.
+# Not for a release of upstream's, a rebuilt engine of the same Chrome, or a main that only moved.
 #
 # Needs, in this repository (without them the run builds and tests, and publishes nothing):
 #   secrets  MINE_CERTIFICATE_P12, MINE_CERTIFICATE_PASSWORD  the "Cra Local Signing" identity. The Keychain item and
@@ -62,36 +63,41 @@ jobs:
       release: ${{ steps.name.outputs.release }}
       build: ${{ steps.name.outputs.build }}
     steps:
+      - uses: actions/checkout@v7
       - id: name
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          upstream="$(gh release view -R crabrowser/cra --json tagName -q .tagName)"
           main="$(gh api repos/crabrowser/cra/commits/main -q .sha)"
           # The Chromium upstream's main builds on, as scripts/fetch-engine.sh pins it there.
           engine="$(gh api repos/crabrowser/cra/contents/scripts/fetch-engine.sh -H "Accept: application/vnd.github.raw" \
             | sed -n 's/^ENGINE_VERSION="${ENGINE_VERSION:-\([0-9.]*\)}"$/\1/p')"
           [ -n "$engine" ] || { echo "upstream's scripts/fetch-engine.sh names no ENGINE_VERSION" >&2; exit 1; }
           commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/daily-driver" -q .sha)"
+          # The same Chrome as the branch pins: build the branch where it stands, on the commit of main it is on.
+          ours="$(gh api "repos/$GITHUB_REPOSITORY/contents/scripts/fetch-engine.sh?ref=daily-driver" -H "Accept: application/vnd.github.raw" \
+            | sed -n 's/^ENGINE_VERSION="${ENGINE_VERSION:-\([0-9.]*\)}"$/\1/p')"
+          if [ "$ours" = "$engine" ]; then
+            main="$(gh api "repos/$GITHUB_REPOSITORY/compare/crabrowser:main...${GITHUB_REPOSITORY_OWNER}:daily-driver" -q .merge_base_commit.sha)"
+          fi
+          # The version is upstream's newest release that the commit built on has: a branch held on its base is not
+          # the release upstream made since.
+          upstream=""
+          for tag in $(gh release list -R crabrowser/cra --exclude-pre-releases --exclude-drafts --limit 20 --json tagName -q '.[].tagName'); do
+            if [ "$(gh api "repos/crabrowser/cra/compare/$tag...$main" -q .behind_by)" = 0 ]; then upstream="$tag"; break; fi
+          done
+          [ -n "$upstream" ] || { echo "none of upstream's last 20 releases is in $main" >&2; exit 1; }
           release="mine-$upstream-$engine-${main:0:7}-${commit:0:9}"
           latest="$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName 2>/dev/null || true)"
-          made="$(gh release view -R "$GITHUB_REPOSITORY" --json createdAt -q .createdAt 2>/dev/null || echo 1970-01-01)"
-          age=$(( ($(date +%s) - $(date -d "$made" +%s)) / 86400 ))
-          why=""
-          if [ "$latest" = "$release" ]; then why=""
-          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then why="started by hand"
-          elif [ "${latest##*-}" != "${commit:0:9}" ]; then why="daily-driver moved"
-          elif [ "${latest#"mine-$upstream-$engine-"}" = "$latest" ]; then why="upstream released, or pins another Chromium ($engine)"
-          elif [ "$age" -ge 14 ]; then why="upstream's main moved and the last build is $age days old"
-          fi
+          why="$(scripts/mine-build-reason.sh "$GITHUB_EVENT_NAME" "$latest" "$release")"
           build=false; [ -n "$why" ] && build=true
           { echo "upstream=$upstream"; echo "main=$main"; echo "release=$release"; echo "build=$build"; } >> "$GITHUB_OUTPUT"
-          echo "$release (latest: ${latest:-none}, $age days old): build=$build ${why:+($why)}"
+          echo "$release (latest: ${latest:-none}; the branch pins Chrome $ours, upstream's main $engine): build=$build ${why:+($why)}"
 
-  # A fork waits for upstream's engine to follow Chrome; a day of that is normal. Once Chrome published a security fix
-  # more than three days ago and the engine upstream's main pins still lacks it, this job fails, so GitHub mails the
-  # fork's owner (docs/release.md, "A fork's engine", says what to do then). It reads upstream's main, which is what
-  # the build job builds on, and holds no build back.
+  # Once Chrome published a security fix more than three days ago and the engine this branch pins still lacks it, this
+  # job fails, so GitHub mails the fork's owner (docs/release.md, "A fork's engine", says what to do then). A day or
+  # two is normal: upstream follows Chrome, and the build job follows upstream's Chrome within a day. Three says one
+  # of them is stuck: upstream is late, or the rebase onto its new Chrome failed. It holds no build back.
   engine-alert:
     name: No Chrome security fix missing for 3 days
     if: github.repository != 'crabrowser/cra'
@@ -99,10 +105,6 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - name: Upstream's engine, its patches and its check, as its main has them
-        run: |
-          git fetch --depth 1 https://github.com/crabrowser/cra.git main
-          git checkout FETCH_HEAD -- scripts/fetch-engine.sh scripts/engine-security.py engine/chromium/patches
       - name: Chrome's security fixes against the engine
         run: python3 -I scripts/mine-engine-alert.py 3
 
@@ -125,7 +127,8 @@ jobs:
           ref: daily-driver
           fetch-depth: 0
 
-      # The commit the check job named, not whatever main is by now, so the release's name says what is in it.
+      # The commit the check job named: main's, once it pins another Chrome than the branch, else the one the branch is
+      # already on, and the rebase does nothing.
       - name: Rebase onto upstream's main
         run: |
           git config user.name "github-actions[bot]"

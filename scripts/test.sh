@@ -45,6 +45,7 @@ suite "Discord release post" python3 Tests/test_discord_release.py
 suite "Discord iPhone release post" python3 Tests/test_discord_release_ios.py
 suite "Notarize dist (#720)" scripts/test-notarize-dist.sh
 suite "A fork's Developer ID setup" scripts/test-mine-developer-id.sh
+suite "A fork's builds: what is a reason to build" scripts/test-mine-build-reason.sh
 suite "A fork's engine: the archive first built with" scripts/test-mine-engine-pin.sh
 suite "A fork's engine: a security fix missing for days" python3 Tests/test_mine_engine_alert.py
 suite "Load paths (#720)" scripts/test-load-paths.sh

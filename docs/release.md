@@ -463,7 +463,17 @@ With the profile the build takes its App ID's bundle identifier (`CRA_BUNDLE_ID`
 
 A fork's builds take the engine upstream publishes: the engine is Chrome with Cra's patches built in, so no public
 build of Chromium can stand in for it, and building it takes a Mac two hours and more a Chrome version (below).
-`.github/workflows/mine.yml` keeps two watches on it.
+
+**The pace.** An owner who wants the build they have, and Chrome's security fixes, cannot take the fixes alone: an
+engine is Chrome with Cra's layer as upstream's app code of that day expects it. So `.github/workflows/mine.yml`
+follows upstream at the pace of Chrome's releases. While `daily-driver` pins the Chrome version upstream's main pins,
+it is built where it stands, for its own commits only. Once main pins another Chrome, about weekly, the run rebases
+`daily-driver` onto main on the runner and builds that (`scripts/mine-build-reason.sh` is the rule). A conflict stops
+the run: rebase by hand and push. After a clean one, rebase and push all the same when convenient, or every later
+build takes upstream's newest main with it, since the branch on GitHub still pins the older Chrome. A release of
+upstream's, a rebuilt engine of the same Chrome and a main that only moved build nothing.
+
+The workflow keeps two watches on the engine.
 
 **The archive it first built with.** The owner of a GitHub release can replace its files, and the fork's build signs
 what is in them. `scripts/fetch-engine.sh` leaves the SHA-256 of the archive it downloaded, and
@@ -479,8 +489,10 @@ To accept the new file, take its line out of the record:
 
 **A security fix missing for days.** Upstream follows Chrome's security releases within about a day.
 `scripts/mine-engine-alert.py 3` fails the run's "No Chrome security fix missing for 3 days" job, and GitHub mails it,
-once Chrome published a fix more than three days ago and the engine upstream's main pins still lacks it; it names the
-CVEs and the Chrome build that has them. The build job goes on beside it. Then either wait for upstream, or build that
+once Chrome published a fix more than three days ago and the engine `daily-driver` pins still lacks it; it names the
+CVEs and the Chrome build that has them. The build job goes on beside it. Three days says something is stuck: the
+rebase onto upstream's new Chrome failed (the same mail's build job says so: rebase by hand), or upstream itself is
+late. Then either wait for upstream, or build that
 Chrome version here ("The Chromium engine" below), publish it as an engine release of the fork and point the build at
 it with `ENGINE_URL`. Upstream's hourly `engine-updates.yml` also runs in a fork and fails there when the fork has
 Issues off, which most do: it reports by opening an issue.
