@@ -2331,6 +2331,17 @@ from the binary (static strings, metadata and its key table; nothing run), marke
   Arc's own shortcuts (StorableKeyBindings.json), which Settings ▸ Shortcuts takes again by hand.
 - Cra's window is Arc's since GitHub #372; Tabs, Privacy, Extensions, Plugins and Performance, which Arc has no tab for, are Cra's own:
   Privacy and Extensions after Advanced, the rest inside General, Extensions and Advanced.
+- **The fork's window (20 Dec 2026, Arc 1.178.2, the owner's eight captures of Arc's Settings).** Upstream's window has
+  grown to ten tabs and about 205 controls; Arc's has eight tabs and about 45. The fork opens Arc's on ⌘,
+  (`ArcSettingsWindowController`, `ArcSettingsTab`): 684 × 650, Account, General, Profiles, Max, Links, Shortcuts, Icon,
+  Advanced, with Arc's rows only. What 1.178.2 shows that 1.172.2 did not: General has an Ad Blocker card (Turn Off All,
+  Block Ads, Block Trackers, Block Cookie Banners, Ad Block Settings…; Cra's lists block ads and trackers with one
+  switch, so the two are one row); Max is down to its button, "Automatically enable future Arc Max features" and ChatGPT
+  in the Command Bar; Advanced starts with "App build" (Stable). Left out, as Cra has no such thing: the account's
+  email, the automatic Max switch, Shared Quotes. Upstream's window, untouched, is behind Advanced ▸ All Cra Settings…
+  and opens by itself for a place Arc's has no tab for (Agents, Design, Privacy, Extensions). Once, the settings Arc's
+  window has no row for go back to their defaults (`ArcSettingsReset`, the old ones in
+  `settings.before-arc-defaults.json`): not Privacy's, not the lists a person made, not what a menu sets.
 
 ## Dia Settings window (Dia 1.54.2, 25 Oct 2026)
 
@@ -6644,3 +6655,284 @@ Clicked by hand in Arc:
 - Measured again in Arc 1.178.2 (20 Dec 2026): it opens a Little Arc and the tab stays where it is, unpicked.
 - Cra: keeps #922's pick (⌥⌘-click adds the tab to the selection). Victor decided this on 20 Dec 2026 after #2162 had
   landed Arc's Little Arc; #2162 was reverted.
+
+## See-through light gradients and one colour on macOS 27 (Arc 1.178.2, macOS 27.4 Dark, 19 Dec 2026)
+
+- [O] Measured as the other materials were: a 1280 pt window, active, a plain black then a plain white window right
+  behind it, the median of patches of the sidebar read off screen captures. Arc's View ▸ Appearance was on its default
+  and macOS on Dark. Three spaces, all `single` in `StorableSidebar.json`:
+  - `blendedGradient` #91D1CC → #D99DBD, overlay #D5B29C, intensity 0.686, `contentOverBackgroundAppearance` light,
+    `isVibrant`: 123/145/144 over black and 177/199/198 over white at the top, 0.21 of the backdrop showing.
+  - `blendedGradient` #8796DF → #BB88DF, overlay #75CCDC, intensity 0.838, light, vibrant: 117/122/166 and 157/162/206, 0.16.
+  - `blendedSingleColor` #26456B, intensity 0.8, dark: 52/66/89 and 100/115/138, 0.19.
+- So a light-content gradient is drawn like one made in the editor: its own colours at about
+  `SpaceTheme.solidAlpha(intensity)` over the dark material 63 + 0.53 · backdrop (macOS is Dark; Arc's appearance is
+  one for the browser, #700), with dark text. Cra imported it as stops whitened for its blur and drawn at α 0.95 above an
+  intensity of 0.56: 185/208/208 and 168/171/215 over black, a pale and nearly opaque sidebar. Imported as the dots
+  on Auto (`ArcThemeImport.Fit.pad`) Cra draws 125/145/143 and 115/120/162 over black, 177/198/196 and 156/162/204 over
+  white: within 6 of Arc at every patch. Spaces imported before are re-fitted once at launch from Arc's file
+  (`ArcThemeImport.refitted`, `AppSettings.arcGradientsRefitted`).
+- The one-colour space is over the same 63 + 0.53 material, not the darker one #876 measured on macOS 26.7 with Arc
+  1.174 (which gives 43/57/79 and 74/88/110 here). Cra keeps the darker material below macOS 27
+  (`SidebarBackdrop.darkensOneColour`) and now draws 55/69/91 and 101/116/137.
+- Under Cra's translucent sidebar (not in Arc) the re-fit waits (`AppSettings.refitsArcGradients`): a re-fitted theme
+  follows macOS, and there that picks dark glass on a dark Mac, 65/77/76 over black where the stops drew 167/174/173.
+- [U] Not measured on this Mac: macOS Light, the inactive window, a dark-content gradient, the floating sidebar.
+
+## The band of light at launch (Arc 1.178.2, macOS 27.4, 19 Dec 2026)
+
+As a launch brings its window up, Arc sends one soft band of white light across it, bottom to top. Measured on one
+launch, captured at 60 fps (`screencapture -v` of the window's rectangle), the Personal space's light gradient, by
+comparing each frame with the settled window down one column of the sidebar and one of the page:
+
+- It covers the whole window: the same band, at the same height in the same frame, in the sidebar's column and
+  in the page's, and over the banner along the bottom.
+- 50 ms after the window's first frame the band comes in at the bottom edge. It is white, about 45 % at its middle
+  (0.43–0.47 in the frames where the middle is inside the window) and clear at both edges, about 60 % of the
+  window's height from edge to edge.
+- Its middle is 22 % of the height up at 133 ms, 46 % at 167 ms, 65 % at 200 ms and at the top edge at 250 ms.
+  The half behind it leaves there slower: 29 % white at the top edge at 300 ms, 24 % at 400 ms, 12 % at 500 ms,
+  nothing after about 580 ms.
+- Cra: CraCore `LaunchSweep` (0.15 s after the call that shows the window, whose first frame comes about 0.1 s after
+  that call; 0.58 s, a band 60 % of the height at 45 % white, the cubic Bézier
+  0.5, 1, 0.1, 0.8 fitted to those eight moments within 1.4 % of the way) and `LaunchSweepOverlay`, a window over
+  the browser window as the download's flight has, since the pages are windows above the browser window's views.
+  Every window a launch brings to the front has it; with Reduce Motion none does.
+- Not measured: a dark theme (the band may not be white there), a window opened later (⌘N), Reduce Motion, and
+  whether the band's own opacity falls as it leaves or only its position moves (Cra moves it).
+
+## The light command bar (Arc 1.178.2, macOS 27.4 Light, 19 Dec 2026)
+
+A 2x capture of Arc's window with ⌘T open (`screencapture -l` of the window, five rows, the teal Personal space,
+the bar over the blank card), read pixel by pixel beside the same capture of Cra. Every earlier measurement of the
+bar was on a Mac in Dark mode.
+
+- The bar's frame: 763 × 327.5 pt of fill inside a one-pixel hairline, so 328.5 pt for five rows, corners that
+  fit a 10.5 pt radius at the hairline. In a 1410 pt window the hairline's pixel is 536 pt down and the fill
+  starts at 536.5: the 168.5 pt above the middle of `CommandBarPlacement` (#2006) is the fill's top. Cra's bar was
+  328 pt, its rows half a point higher under the divider, and its frame one point lower. Now the frame's top is
+  on the hairline (`CommandBarPlacement.frameTop`), the rows keep the divider's half point (`dividerRoom`), and
+  since a window is whole points tall the bar's shape and its shadow stop half a point above the window's bottom
+  edge. Hairline, fill and rows are on the same pixel rows and columns as Arc's; only the top fill row at each
+  corner differs, 29 pixels in on Arc and 20 on Cra, one antialiased row.
+- The panel is (250,249,249), the hairline round it one pixel of (165,164,164) on every side whatever the shadow
+  beside it reads. Cra had 253 and a hairline of 233.
+- The divider under the field is one pixel of 224 that stops 12 pt from the hairline on both sides. Cra's was two
+  pixels of 233, 16 pt in.
+- The selected row is the palette's `focus` with nothing of the panel through it: (139,175,172) for the space's
+  stored shadedDark #18615C. Cra mixed it at 0.86, the dark bar's fit.
+- Inks, the darkest pixel of each: the magnifier (0,0,0), a row's title 50, "Switch to Tab" 168, the placeholder
+  (126,125,125), the ⓘ 126 on a 253 disc 23.5 pt wide that ends 22 pt from the hairline. The disc casts a soft
+  shadow: the panel goes from 249 to 238 at its left edge and 234 under it, over about 14 pt.
+- The shadow round the bar darkens the card 23.8 % beside it, 34.1 % below and 15.5 % above, 3 pt out; Cra's at
+  41 % read 22.4, 32.7 and 15.0 in the same capture, and at 43 % (`CommandBarShadow.opacity`) 24.2, 35.3 and 14.9,
+  within 1.2 points of Arc's at every distance out to 130 pt.
+- Cra: `CommandBarInks` and the light half of `CommandBarTones.panel` and `selectionAlpha`. After them the
+  hairline, panel, divider, magnifier, placeholder, title, "Switch to Tab" and the ⓘ's glyph and disc read the
+  same pixels as Arc's; the ⓘ's shadow is within 3 levels (236 at the disc's left edge where Arc's is 238).
+- Arc stores each space's `primaryColorPalette`; Cra rebuilds it from the theme's first colour (`ThemeTones`),
+  and from Arc's own first base colour it lands within 3/255 of the stored one (#91D1CC gives shadedDark #19635E,
+  Arc's #18615C). A space whose colours were changed in Cra's editor gets a palette of those colours, not Arc's.
+
+## The dark command bar (Arc 1.178.2, macOS 27.4 Dark, 19 Dec 2026)
+
+Arc's ⌘T bar on the teal Personal space with no tab, its window behind another app, and Cra's in front on the same
+1280×1410 window; both captured by window at 2x, the same pixels compared.
+
+| | Arc | Cra before | Cra now |
+|---|---|---|---|
+| each edge, from outside in | 62, then 91–94, then the 42 panel | 68, then the panel | 62, then 91 |
+| divider | one pixel of 64, 24 px in from the hairline | two pixels of 59, 32 px in | one pixel of 63, 24 px in |
+| magnifier | 255 | 223 | 255 |
+| ⓘ glyph, x | 1963–1992 | 1965–1994 | 1963–1992 |
+| placeholder's ink (light and dark) | 661–976 × 1122–1149 | 662–977 × 1119–1146 | 661–976 × 1122–1149 |
+
+- The rim: a point of white at 0.23 inside the edge with the half-point hairline, black at 0.32, over its outer half
+  (`CommandBarInks.rim`, `edge`). The divider, the ⓘ's place and the magnifier are the light bar's.
+- The corners are continuous curves, not arcs: Arc's rim is straight only 19 pt along each edge from a corner (a
+  continuous corner runs 1.53 × its radius), where Cra's arcs were straight after 12, which is what made the rim read
+  harder. Down the top left corner, the first pixel of the outline in each of 19 rows at 2x: Arc 19, 15, 12, 11, 9,
+  8, 7, 6, 5, 4, 4, 3, 2, 2, 2, 1, 1, 1, 1; a continuous corner of 11.5 is one pixel off in all, 12 is 8 off, 11 is
+  10, an arc of 12 is 7 (`CommandBarPlacement.continuousCorners`, `cornerRadius`). Cra now: 21, 15, 13, 11, 9, …
+  The sidebar's address panel, the developer bar and a Little Window's card keep their arcs: not measured.
+- A row's arrow tile, the same in the light capture of that afternoon (Arc in front) and this dark one, three rows of
+  each:
+
+  | | Arc | Cra before | Cra now |
+  |---|---|---|---|
+  | arrow's ink at 2x | 26 × 26 px | 24 × 24 | 26 × 26, the same pixels |
+  | across its line (dark, on the 53 tile) | 165, 186, 186, 153 | 110, 198, 198, 110 | 153, 186, 186, 152 |
+  | arrow's ink, light bar | 118 on the 249 tile | 83 | 0.53 of black, as fitted |
+  | tile, x | 1952–1999 | 1954–2001 | 1952–1999 |
+  | "Switch to Tab", x | 1769–1933 | 1767–1931 | 1769–1933 |
+
+  `CommandBarType.Arrow` (shaft 11.25, arms 5.825, line 1.75, half a point below the tile's middle; #1759 had fitted
+  10.7, 5.5 and 1.4), `CommandBarInks.arrow`, `arrowTileTrailing`, `arrowTileGap`.
+- The selected row's arrow on its white tile is the row's `selection` as see-through as the row is: Arc's reads
+  (115,150,147) where its row reads (76,110,108) on the (44,41,41) panel, one colour, (83,126,123), at 0.81 to 0.82
+  over both in each channel: the 0.8075 Arc stores with `focus`. Cra drew the arrow opaque.
+- The row itself is drawn at that 0.8075 too (`CommandBarTones.selectionAlpha`, was 0.86: 78/116/114 against Arc's
+  76/110/108). Cra's focus colour was Arc's within 2 already. The default space fitted in Arc 1.172.1 is 10 off its
+  capture at 0.8075 and was 6 off at 0.86; the fork's owner goes by Arc as measured now.
+- On the screen, with Arc in front (the owner's screenshots of ⌘T over a black page, a white page and a page of
+  strong colours, dark and light, 19 Dec 2026, against Cra's captured as a screen region over the same grounds):
+
+  | | Arc | Cra before | Cra now |
+  |---|---|---|---|
+  | dark panel over black / white | 20 / 50 | 26–27 / 47–48 | 20 / 50 |
+  | light panel over black / white | 223,221,222 / 250,250,249 | 246 / 251 | 222,221,220 / 250,249,249 |
+  | dark edge, outside in, over white | 5, 97, 97, 50 | 25 (outside the bar), 84, 111, 51, 47 | 3, 97, 97, 50 |
+  | dark edge over black | 1, 74, 75, 20 | 74, 97, 31, 26 | 2, 74, 74, 20 |
+  | light edge over white / black | 165 / 147 | 121 (outside), 174 / 171 | 164 / 146 |
+  | page beside the bar, 4 px out | 215 (dark), 212 (light) | 193, 197 | 215 |
+  | page below it, 4 px out | 206 | 177, 180 | 207 |
+
+  - A capture of the window alone (`screencapture -l`) shows none of the first four rows: the bar's material has
+    nothing behind it there and reads a flat grey, and the window server's shadow is left out. Every earlier
+    reading of the bar's panel and edge in this file was taken that way; the row and glyph readings stand, the
+    panel's and the edge's are these.
+  - The panel: `CommandBarTones.panel`, an 18 grey at 0.787 over `.hudWindow` and white at 0.68 over `.popover`
+    (those materials read 27.5 and 168, and 152 and 235, over black and white on this screen).
+  - The edge in front is not the edge behind another app (62, 91, panel): a black line, then a point of rim. The
+    hairline is black at 0.97 on the dark bar and the rim a whole point inside it (`CommandBarInks.edge`, `rimWidth`).
+  - The bar's panel had the window server's shadow as well as the drawn one. Off while the drawn one is there
+    (`CommandBarShadow.systemShadow`), Cra's shadow reads Arc's to 2/255 at 14 distances from 1 to 128 px out, beside,
+    above and below, dark and light.
+  - How far the bar blurs the page and how much colour it lets through: settled over six colour bands, below.
+- The floating sidebar's own rim is Arc's already (a point of white at 0.30, measured down the left edge and along
+  the top), and so are its search field's and favourite tiles' shapes.
+- The sidebar on the screen (the owner's full-screen PNGs of Arc in front, 19 Dec 2026, against Cra's captured as a
+  screen region in the same states; the column 12 pt in from the left, eight heights):
+
+  | state | worst gap, of 255 |
+  |---|---|
+  | Light, teal space, docked, a white page | 4 |
+  | Light, teal space, floating over a white page | 4 (7 at the bottom, where Arc's red banner shows through) |
+  | Dark, teal space, floating over a white page | 2 from 150 pt down; 8 at the very top |
+  | Light, blue space, docked, no tab | 6; its empty page 4 |
+  | Dark, blue space, floating, no tab | 6; its empty page 7 to 15, Cra's the lighter |
+  | Dark, teal space, docked | 8 at the top, 2 at the bottom (Arc's had its theme editor open) |
+
+  The 20/255 once noted here for the teal space's floating sidebar on Dark came from a capture of Cra's window
+  alone, where the panel's material has nothing behind it; on the screen it is the third row.
+- ⌘T over six bands of pure colour, Arc's and Cra's on the screen: the dark bar reads (24,50,21), (22,22,49),
+  (50,50,21), (22,50,49) in Arc and (27,50,19), (21,20,49), (51,50,19), (26,50,49) in Cra, the light one
+  (226,250,223), (223,223,249), (250,250,223), (225,250,249) and (225,249,220), (222,221,249), (250,249,220),
+  (223,249,249); from one band to the next both change over the same 60 pt. So Arc's bar is the same two system
+  materials under its tints, and nothing more is needed there.
+
+## The developer bar, a hovered row and the dock (Arc 1.178.2, 19 Dec 2026, the screen at 2x)
+
+The owner's captures of Arc beside Cra on the same grounds; the numbers are in the CraCore rules named.
+
+- The developer bar over a localhost page (`DeveloperBarTones`): near white with dark ink on macOS Light, the space's
+  dark `focus` over its dark ground on Dark. Cra drew the dark one on both.
+- A hovered tab row: the name runs to 13 pt before the ✕ (`TabRowTrailing.nameGap`), the ✕ is black 0.57
+  (`SidebarTones.rowGlyph`), and "+ New Tab" at rest has a plus at 0.43 and fainter words at 0.26
+  (`NewTabRowLook`).
+- The dock (`SpaceDock.buttonInk`): the Library glyph and the + take the top row's tone in front, the open space's
+  symbol is drawn in the space's darkest shade, the others rest at 0.31, and the + sits 2 pt further out. Arc's own
+  drawings (a larger terminal tile, a campfire where Cra has a flame) are not copied.
+- The hover itself (`SidebarHoverControls`): Arc's highlight keeps up with the pointer. Cra hid, showed, added and
+  removed the row's ✕ and a folder's count as views, and each such change had AppKit work out the window's opaque
+  region and wait for the window server. `cra://debug?hoverSweep` on 29 rows: 4.0 ms a change of row on average, 10.5
+  for one in twenty, 17 at worst; with the controls fading through their layers 1.35, 2.5 and 6. A sweep a frame
+  from a display link (`&live=`) missed no frame of 359 at 60 Hz before or after, so the cost showed only beside
+  other work on the main thread.
+
+## The window's lights, the empty card on Dark and where a row's name sits (Arc 1.178.2, 20 Dec 2026)
+
+From the owner's captures of Arc in front on the screen at 2x. Cra's side was read off its own layer tree
+(`cra://debug?snapshot=NSThemeFrame&out=<file>`), which needs no screen: it holds everything Cra draws and nothing a
+material takes from behind the window, and on Dark it reads about 9 darker than the screen. So compare what a thing
+adds to the ground beside it, or where its ink sits, not its colour.
+
+- Traffic lights (`WindowLightsLook`): at rest each is a muted disc, black 0.10 to 6 pt from the middle of the 14 pt
+  button, then a ring 1 pt wide in the light's own rim colour at 0.085. Averaged by distance from the middle, Arc's
+  close light on the Light sidebar reads −18, −22, −20 inside, then −9, −17, −16, then +3, −12, −11 and +1, −10, −8 in
+  the ring; Cra's −18, −22, −21, then −8, −17, −17, then +3, −12, −13 and +2, −7, −7. The pointer over the three
+  brings AppKit's own back. macOS 26 draws a button through a view it hosts in it, which Cra hides at rest; a button's
+  `isTransparent` and a mask on its layer did nothing there.
+- The empty card on Dark (`CardVeil.noTabCard`): against the window's margin beside it, on strips 400 px long, Arc's
+  card adds (11, 11, 8) to a blue ground of (160, 160, 199) and (9, 11, 10) to a pastel one of (206, 183, 187): a
+  veil of white at 0.11 to 0.15, the same on both. Cra's 0.08 / (1 − lightness) made 0.27 of the blue one, 15 lighter
+  than Arc's on the screen. On Light Arc's is white at 0.68.
+- A row's name starts 54 px after its icon's left edge in Arc, on a tab, a folder and "New Tab" alike
+  (`CraMetrics.iconToTitle`). Cra's names started 56 px after it and "New Tab" 52.
+- A long name at rest ends 17.5 pt before the fill's end in Arc, and 13 pt before the ✕ on a hovered row
+  (`TabRowTrailing.restingTail`, `nameAir`). Both are where a letter happened to end, so the limit is up to a letter
+  further: Cra takes the middle of each, and then cuts "Trick Dog Title - Trick Descripti…" and "Nonimmigrant Visa -
+  Instruc…" at Arc's letter, the second with its dots on Arc's pixels.
+
+## The floating sidebar's ground, a folder's name and the developer bar (Arc 1.178.2, 20 Dec 2026, the screen at 2x)
+
+The owner's captures of Arc in front against a test copy of Cra captured as a screen region in the same states.
+
+- The floating sidebar on macOS Dark lets twice as much of what lies behind it through as Cra's did
+  (`SidebarBackdrop.floatingDarkNative`, 32 + 0.29 · backdrop where Cra had AppKit's dark material under 15 % white,
+  73 + 0.14 · backdrop). Over a white page under the dark developer bar Arc's reads (117,151,148) at the top and
+  (143,162,161) lower down; Cra's read (127,157,155) at the top, and (125,155,153) there over a black page, so no
+  page could bring it to Arc's. The ratio came from Cra's own panel over a white page with and without the bar: Arc's
+  darkening under the bar is 2.1 times Cra's at 30 points of three columns. With the new ground Cra's panel is within
+  2 of Arc's at 21 heights of the column 12 pt in and the one at the right edge, and within 4 behind the address field.
+  A window with no tab shows the desktop through its ground, so the blue space's panel was not a clean comparison.
+- A folder's name is semibold (`TabGroupCards.header`): "Apartments" is 157 px of ink in Arc and "Bookmarks" 148,
+  where Cra's medium drew 153 and 145; the system font at 14 pt is 79.6 and 75.5 pt wide in semibold, 77.8 and 74.0
+  in medium. A tab's name is regular in both ("Trick Dog Title - Trick Descripti…" is 420 px in each).
+- An empty window's card on Light is white at 0.68 (`CardVeil.white`): Arc's reads (226,229,242) on a blue space
+  where Cra's 0.65 read (221,226,240).
+- The ✕ on a hovered row is black 0.57: (76,68,66) on (176,160,156) in Arc. With the pointer held on a row Cra's ✕
+  reads what it is given, 0.50 at 0.50; the 0.67 once read from a capture of Cra's at 0.59 was not at rest.
+- The developer bar:
+  - no sidebar toggle with the sidebar hidden; Arc's bar starts at the site's ⓘ (`ToolbarComposition`);
+  - the URL is 10.5 pt monospaced, not 11: 32 characters are 412 px of ink where Cra's were 432, and its first
+    letter starts 84 px after the bar's edge where Cra's started 82 (`DeveloperBarAddress.urlFontSize`, `glyphToURL`);
+  - the rules between its groups are 1 by 20 pt, (99,133,131) on a dark stripe of (71,105,102) and (212,223,222)
+    on a light one of (250,251,251): white at 0.17, and the space's darkest shade at 0.18
+    (`DeveloperBarTones.divider`). Cra's were 14 pt of the space's accent, (73,136,132) on the dark bar.
+- The traffic lights on the screen: Cra's muted discs match Arc's in both the docked and the floating sidebar. The
+  pointer over them did nothing in the first build that had them (202612200858): their tracking area was on the title
+  bar's view, installed and enabled, and heard nothing in Cra's window. It is now on the window's frame, where
+  AppKit's own for the lights is, and the pointer's moves over the window say where it is as well
+  (`MutedWindowLights`). Checked with the pointer put on the lights and a mouse-moved event through the app
+  (`cra://debug?windowButtons=&lightsHover=1` in a copy in front): the three come back in colour with their symbols.
+  A pointer warped there sends no event, and an event sent to a window does not reach its tracking areas in Cra.
+- Not copied: Arc's own drawings in the dock (its terminal tile, its campfire).
+
+## The floating sidebar on macOS Light (Arc 1.178.2, macOS 27.4 Light, 19 Dec 2026)
+
+Arc and Cra in the same state: the sidebar hidden, held out over a window with no tab (#483), the window in front,
+2x captures of the window, medians of 24 × 10 px patches near the sidebar's right edge. The sidebar reads the same
+over a black and over a white desktop in both (it lies over the window's own card), so one capture each. Three of
+the reporter's spaces, with Arc's own themes in Cra's profile.
+
+| | Arc top | Arc 75 % | Cra before, top | Cra now, top | Cra now, 75 % |
+|---|---|---|---|---|---|
+| teal → pink, beige over it (0.69) | 198/218/217 | 210/193/190 | 171/186/187 | 199/214/215 | 211/183/176 |
+| blue → violet, cyan over it (0.84) | 173/176/221 | 161/188/217 | 153/153/197 | 175/176/221 | 155/187/214 |
+| navy #26456B, one colour (0.8), white text | 114/130/154 | 115/131/154 | 66/80/103 | 117/132/154 | 117/132/154 |
+
+- Arc's ground under the theme is almost white on macOS Light, under the navy space too. Cra's was the dark
+  `.hudWindow` under 35 % white, fitted with the Mac in Dark mode, and the dark material under the navy space.
+  `SidebarBackdrop.floatingLiftOnMacOSLight` (0.88, tried live with `cra://debug?lift=`: 0.35, 0.9, 0.92 and 1 on
+  each space) and `floatingMaterialDark(macOSDark:)`.
+- A gradient's lower half (same captures, same day; 50 points of each sidebar, 5 pt in from each edge, Display P3
+  values with the theme's colours taken to P3 first: fitted as sRGB the blue space gave a yellow ground and no answer):
+  - Arc lays the third colour over the first two as see-through as they are: its layer's opacity is the theme's own
+    (`solidAlpha(intensity)`, 0.57 and 0.65 here) times the overlay's curve. Solved row by row with Cra's own layer
+    under it, Arc's reads 0.36–0.41 at 70–82 % down the teal space (the rule: 0.41–0.45) and 0.50–0.63 down the blue
+    one (0.47–0.52). Cra kept the overlay's opaque share of the tint, 0.59–0.72 there, so the lower half went to the
+    third colour (sand, cyan) where Arc's still shows the second (pink, violet). `SpaceGradient.overlayLayerOpacity`.
+  - The floating sidebar shows the window's gradient: from its left edge to its right Arc's colour moves 4.4/−2.7/−0.9
+    (teal) and 4.1 in red (blue), what the window's axis gives (3.9) and 0.55 of what the sidebar's own gives (6.2).
+    Cra's panel ran the gradient to its own corner, so its bottom left was all the second colour where Arc's is 0.68
+    of the way on a 1280×1410 window. `SpaceGradient.unitEnd(window:)`, read by the panel's PagedGradientView.
+  - Cra's capture with both changes worked back in (its overlay taken off, the axis moved, the new overlay put on):
+    teal 2.9/255 rms from Arc's, worst 6 (was 7.5 and 16); blue 3.2, worst 10 (was 3.0 and 10: no better, no
+    worse, its grain is 0.55). Not captured from the new build in front: the Mac was in use, and a copy behind
+    other apps draws the inactive panel. Pinned by `aPartOfTheWindowKeepsTheWindowsAxis`,
+    `overASeeThroughBaseTheOverlayIsAsSeeThroughAsTheBase` and the floating-sidebar-gradient-axis scenario.
+  - Not settled: the two spaces don't want the same curve (the teal one a little under the rule, the blue one over
+    it), and whether macOS Dark draws the third colour the same way was not measured.
+- Not measured: the docked sidebar on macOS Light (Arc's window had no tab), a dark gradient that isn't drawn over
+  the material, the floating sidebar over a page, and all of it with the window inactive.
