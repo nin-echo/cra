@@ -20,6 +20,16 @@ final class CraBrowserApplication: CraApplication {
     }
 }
 
+// A fork under its owner's bundle identifier (CRA_BUNDLE_ID) starts with no preferences of its own: Cra's come over
+// once, before anything reads one (ForkPreferences).
+if let old = ForkPreferences.inherited(by: Bundle.main.bundleIdentifier), UserDefaults.standard.string(forKey: ForkPreferences.doneKey) == nil {
+    let mine = Bundle.main.bundleIdentifier.flatMap(UserDefaults.standard.persistentDomain(forName:)) ?? [:]
+    for (key, value) in ForkPreferences.missing(from: UserDefaults.standard.persistentDomain(forName: old) ?? [:], in: mine) {
+        UserDefaults.standard.set(value, forKey: key)
+    }
+    UserDefaults.standard.set(old, forKey: ForkPreferences.doneKey)
+}
+
 // A web app's launcher that started this Cra names the data folder its app belongs to (#2072): a copy of Cra on a folder
 // of its own comes back on that folder, not on the default one, before anything reads the data folder.
 if let folder = WebAppLaunch.dataFolder(arguments: CommandLine.arguments, environment: ProcessInfo.processInfo.environment,

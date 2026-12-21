@@ -424,6 +424,41 @@ default `updateChannel`, CraCore `UpdateChannel`); a Mac starts on New. Stable i
   `promote.sh` with a stand-in `gh` in a git copy and checks the counts are kept before the upload and
   committed with `stable-version`, and nothing else.
 
+## A fork's own Developer ID
+
+A fork's builds (`.github/workflows/mine.yml`) carry one self-signed identity until its owner gives them a Developer ID:
+then every binary is signed with it under the hardened runtime, Apple notarizes the app, Gatekeeper opens it on any
+Mac, and the Keychain asks for "Cra Safe Storage" once, not after every update. With a provisioning profile of the
+owner's the build also syncs through iCloud. `scripts/mine-developer-id.sh` puts it all on the fork and tries each
+piece first; what comes before it happens at Apple, as the account's holder (a new membership can take two days to
+show anything there):
+
+1. **The certificate.** Xcode ▸ Settings ▸ Accounts ▸ Manage Certificates ▸ + ▸ Developer ID Application, then in
+   Keychain Access export it with its private key as a `.p12`. An Apple Development certificate is not it: that one
+   signs for one's own Macs only.
+2. **The notary service.** An app-specific password for the Apple ID (account.apple.com ▸ Sign-In and Security), or
+   an App Store Connect API key with the Developer role.
+3. **For iCloud sync, an App ID of one's own.** `dk.kildahl.cra` is upstream's and no other team can register it. At
+   developer.apple.com ▸ Certificates, Identifiers & Profiles:
+   - Identifiers ▸ + ▸ App IDs ▸ App: an explicit bundle identifier in one's own name (`co.example.cra`), with
+     **iCloud** ticked.
+   - Identifiers ▸ iCloud Containers ▸ +: `iCloud.co.example.cra`. Then the App ID ▸ iCloud ▸ Configure ▸ tick it.
+   - Profiles ▸ + ▸ Distribution ▸ **Developer ID** ▸ that App ID ▸ the Developer ID certificate ▸ download it.
+4. `scripts/mine-developer-id.sh <DeveloperID.p12> --apple-id <address> --profile <file.provisionprofile>`, then
+   `gh workflow run mine.yml`.
+
+With the profile the build takes its App ID's bundle identifier (`CRA_BUNDLE_ID`), which to macOS is another app:
+- The data folder is "Cra" under any identifier, so the sidebar, the settings and the sign-ins are there. Preferences
+  are kept by bundle identifier; the first launch takes Cra's over (`ForkPreferences`).
+- Sparkle installs it over the copy before it: the update's EdDSA signature is the same key's.
+- macOS asks again for what it grants an app by name: the default browser, the camera, the microphone, screen
+  recording, and once for "Cra Safe Storage".
+- The iCloud container is the fork's own and starts empty: turn Sync with iCloud on first on the Mac whose sidebar
+  should be the one kept.
+- Sync through CloudKit and passkeys stay upstream's: the CloudKit container is named in the code
+  (`CloudSync.containerID`) and its record types are deployed in upstream's container, and the engine's keychain groups
+  name upstream's team.
+
 ## The Chromium engine
 
 Cra runs on Chrome's own framework with Cra's layer, patches and branding built in: the engine

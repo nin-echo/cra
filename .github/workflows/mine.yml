@@ -1,0 +1,220 @@
+name: Mine
+
+# A fork's own builds, so its installed copies update themselves (docs/release.md, "Updates"): daily-driver rebased
+# onto upstream's latest main, tested and built on GitHub's Mac, signed with the fork's own identity (its owner's
+# Developer ID, notarized by Apple, or one self-signed identity) and published as a release of this repository with a
+# Sparkle feed. Main, not the newest release: the fork's owner
+# wants every build on upstream's latest, and the tests below are the gate a release would have been.
+#
+# The rebase stays on the runner: the token can't push upstream's changes to workflow files. So a release is named
+# after its inputs (upstream's newest release for the version, the Chromium its main pins, main's commit and
+# daily-driver's). A conflict or a failing test stops the run, and GitHub mails that; the copies stay on the build
+# they have.
+#
+# When it builds (the check job; every build is an update each copy installs, and with a self-signed identity a
+# Keychain question after it, so not on every move of main, which moves many times a day):
+#   - daily-driver moved, or the run was started by hand;
+#   - upstream released, or its main pins another Chromium: that is how Chrome's security fixes arrive, about weekly;
+#   - otherwise once main has moved and the last build is two weeks old.
+#
+# Needs, in this repository (without them the run builds and tests, and publishes nothing):
+#   secrets  MINE_CERTIFICATE_P12, MINE_CERTIFICATE_PASSWORD  the "Cra Local Signing" identity. The Keychain item and
+#                                                             macOS's privacy grants follow it from build to build.
+#     or, in its place, the owner's Developer ID (scripts/mine-developer-id.sh puts all six there). Every binary is
+#     then signed with it under the hardened runtime and Apple notarizes the app, so Gatekeeper opens it on any Mac
+#     and the Keychain asks once, not after every update. The identity and one way to the notary service, or the
+#     run stays on the self-signed identity:
+#            MACOS_CERTIFICATE_P12, MACOS_CERTIFICATE_PASSWORD   the Developer ID Application identity, as a .p12
+#            MACOS_SIGN_IDENTITY                                 its name, "Developer ID Application: Name (TEAMID)"
+#            APPLE_API_KEY_P8, APPLE_API_KEY_ID, APPLE_API_ISSUER  an App Store Connect API key, for the notary service,
+#            or APPLE_ID, APPLE_TEAM_ID, APPLE_APP_PASSWORD        the Apple ID with an app-specific password
+#     and for iCloud sync, with the Developer ID: the secret MACOS_PROVISIONING_PROFILE, a Developer ID profile for an
+#     App ID of the owner's with iCloud on, and the variable CRA_BUNDLE_ID, that App ID's bundle identifier
+#            SPARKLE_PRIVATE_KEY                              signs the update (vendor/sparkle/bin/generate_keys)
+#   variable SPARKLE_PUBLIC_KEY                               its public half, written into the app
+#   secret   CRA_GOOGLE_API_KEY (optional)                    the fork's own Safe Browsing key
+# The schedule runs only from the default branch. It looks once a day (03:47 in New York), so a new Chromium reaches
+# the copies within a day of upstream's main pinning it; most days it finds nothing to build.
+on:
+  schedule:
+    - cron: "47 8 * * *"
+  push:
+    branches: [daily-driver]
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mine
+  cancel-in-progress: false
+
+jobs:
+  # On a cheap Linux runner: the macOS runners are scarce (ci.yml), and most scheduled runs find nothing new.
+  check:
+    name: Anything new?
+    if: github.repository != 'VictorKildahl/cra'
+    runs-on: ubuntu-latest
+    outputs:
+      upstream: ${{ steps.name.outputs.upstream }}
+      main: ${{ steps.name.outputs.main }}
+      release: ${{ steps.name.outputs.release }}
+      build: ${{ steps.name.outputs.build }}
+    steps:
+      - id: name
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          upstream="$(gh release view -R VictorKildahl/cra --json tagName -q .tagName)"
+          main="$(gh api repos/VictorKildahl/cra/commits/main -q .sha)"
+          # The Chromium upstream's main builds on, as scripts/fetch-engine.sh pins it there.
+          engine="$(gh api repos/VictorKildahl/cra/contents/scripts/fetch-engine.sh -H "Accept: application/vnd.github.raw" \
+            | sed -n 's/^ENGINE_VERSION="${ENGINE_VERSION:-\([0-9.]*\)}"$/\1/p')"
+          [ -n "$engine" ] || { echo "upstream's scripts/fetch-engine.sh names no ENGINE_VERSION" >&2; exit 1; }
+          commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/daily-driver" -q .sha)"
+          release="mine-$upstream-$engine-${main:0:7}-${commit:0:9}"
+          latest="$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName 2>/dev/null || true)"
+          made="$(gh release view -R "$GITHUB_REPOSITORY" --json createdAt -q .createdAt 2>/dev/null || echo 1970-01-01)"
+          age=$(( ($(date +%s) - $(date -d "$made" +%s)) / 86400 ))
+          why=""
+          if [ "$latest" = "$release" ]; then why=""
+          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then why="started by hand"
+          elif [ "${latest##*-}" != "${commit:0:9}" ]; then why="daily-driver moved"
+          elif [ "${latest#"mine-$upstream-$engine-"}" = "$latest" ]; then why="upstream released, or pins another Chromium ($engine)"
+          elif [ "$age" -ge 14 ]; then why="upstream's main moved and the last build is $age days old"
+          fi
+          build=false; [ -n "$why" ] && build=true
+          { echo "upstream=$upstream"; echo "main=$main"; echo "release=$release"; echo "build=$build"; } >> "$GITHUB_OUTPUT"
+          echo "$release (latest: ${latest:-none}, $age days old): build=$build ${why:+($why)}"
+
+  build:
+    name: Build, sign, publish
+    needs: check
+    if: needs.check.outputs.build == 'true'
+    # Same runner as release.yml: the SDK decides AppKit's behaviour.
+    runs-on: xcode-27
+    env:
+      UPSTREAM: ${{ needs.check.outputs.upstream }}
+      MAIN: ${{ needs.check.outputs.main }}
+      RELEASE: ${{ needs.check.outputs.release }}
+      # The secrets context is not allowed in step `if`s, so resolve it once here.
+      HAS_DEVELOPER_ID: ${{ secrets.MACOS_CERTIFICATE_P12 != '' && secrets.MACOS_CERTIFICATE_PASSWORD != '' && secrets.MACOS_SIGN_IDENTITY != '' && ((secrets.APPLE_API_KEY_P8 != '' && secrets.APPLE_API_KEY_ID != '' && secrets.APPLE_API_ISSUER != '') || (secrets.APPLE_ID != '' && secrets.APPLE_TEAM_ID != '' && secrets.APPLE_APP_PASSWORD != '')) }}
+      HAS_KEYS: ${{ (secrets.MINE_CERTIFICATE_P12 != '' || (secrets.MACOS_CERTIFICATE_P12 != '' && secrets.MACOS_CERTIFICATE_PASSWORD != '' && secrets.MACOS_SIGN_IDENTITY != '' && ((secrets.APPLE_API_KEY_P8 != '' && secrets.APPLE_API_KEY_ID != '' && secrets.APPLE_API_ISSUER != '') || (secrets.APPLE_ID != '' && secrets.APPLE_TEAM_ID != '' && secrets.APPLE_APP_PASSWORD != '')))) && secrets.SPARKLE_PRIVATE_KEY != '' && vars.SPARKLE_PUBLIC_KEY != '' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: daily-driver
+          fetch-depth: 0
+
+      # The commit the check job named, not whatever main is by now, so the release's name says what is in it.
+      - name: Rebase onto upstream's main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch https://github.com/VictorKildahl/cra.git main
+          git rebase "$MAIN"
+
+      - name: Cache the engine
+        uses: actions/cache@v6
+        with:
+          path: vendor/engine
+          key: engine-${{ runner.arch }}-${{ hashFiles('scripts/fetch-engine.sh') }}
+
+      - name: Cache Sparkle
+        uses: actions/cache@v6
+        with:
+          path: vendor/sparkle
+          key: sparkle-${{ hashFiles('scripts/fetch-sparkle.sh') }}
+
+      # Once more when they fail: a harness that reads an animation between two frames ("Floating sidebar", the fade
+      # after a settle) failed on a busy runner on code it had passed 35 minutes before, and nobody watches this run.
+      - name: Tests
+        run: scripts/test.sh || scripts/test.sh
+
+      # Before the build: with a Developer ID, build.sh signs every helper and library with it.
+      - name: Import the signing identity
+        if: ${{ env.HAS_KEYS == 'true' }}
+        env:
+          P12_BASE64: ${{ env.HAS_DEVELOPER_ID == 'true' && secrets.MACOS_CERTIFICATE_P12 || secrets.MINE_CERTIFICATE_P12 }}
+          P12_PASSWORD: ${{ env.HAS_DEVELOPER_ID == 'true' && secrets.MACOS_CERTIFICATE_PASSWORD || secrets.MINE_CERTIFICATE_PASSWORD }}
+        run: |
+          KEYCHAIN="$RUNNER_TEMP/signing.keychain-db"
+          KEYCHAIN_PASSWORD="$(openssl rand -hex 16)"
+          echo "$P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security import "$RUNNER_TEMP/cert.p12" -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN"
+          security list-keychains -d user -s "$KEYCHAIN" login.keychain-db
+          rm "$RUNNER_TEMP/cert.p12"
+
+      # Without a Google API key of the fork's own, Safe Browsing's lists never download (docs/release.md).
+      - name: Build
+        env:
+          CRA_GOOGLE_API_KEY: ${{ secrets.CRA_GOOGLE_API_KEY }}
+          # Empty without a Developer ID: build.sh signs ad hoc then, and the self-signed identity goes on below.
+          CRA_SIGN_IDENTITY: ${{ env.HAS_DEVELOPER_ID == 'true' && secrets.MACOS_SIGN_IDENTITY || '' }}
+          # The owner's own App ID and its Developer ID profile, for iCloud sync (docs/release.md, "A fork's own
+          # Developer ID"): Apple grants a container to an App ID in one's own team, and dk.kildahl.cra is upstream's.
+          CRA_BUNDLE_ID: ${{ env.HAS_DEVELOPER_ID == 'true' && secrets.MACOS_PROVISIONING_PROFILE != '' && vars.CRA_BUNDLE_ID || '' }}
+          PROFILE_BASE64: ${{ env.HAS_DEVELOPER_ID == 'true' && vars.CRA_BUNDLE_ID != '' && secrets.MACOS_PROVISIONING_PROFILE || '' }}
+        run: |
+          if [ -n "$PROFILE_BASE64" ]; then
+            echo "$PROFILE_BASE64" | base64 --decode > "$RUNNER_TEMP/Cra.provisionprofile"
+            export CRA_PROVISIONING_PROFILE="$RUNNER_TEMP/Cra.provisionprofile"
+          fi
+          CRA_VERSION="${UPSTREAM#v}" scripts/build.sh
+
+      # build.sh drops the feed outside upstream's releases; this build reads this repository's, which changes
+      # Info.plist, so the app is sealed again. Self-signed, only the app itself takes the identity: the Keychain and
+      # the grants look at the app, not at its helpers. With a Developer ID the helpers have it from the build; the app
+      # keeps its entitlements, Apple notarizes the archive, and the ticket is stapled on before it is packed again,
+      # so a copy checks out offline.
+      - name: Feed, signature, archive
+        if: ${{ env.HAS_KEYS == 'true' }}
+        env:
+          SPARKLE_PUBLIC_KEY: ${{ vars.SPARKLE_PUBLIC_KEY }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          CRA_SIGN_IDENTITY: ${{ env.HAS_DEVELOPER_ID == 'true' && secrets.MACOS_SIGN_IDENTITY || '' }}
+          API_KEY_P8: ${{ secrets.APPLE_API_KEY_P8 }}
+          NOTARY_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          NOTARY_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+        run: |
+          PLIST=build/Cra.app/Contents/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :SUFeedURL string https://github.com/$GITHUB_REPOSITORY/releases/latest/download/appcast.xml" \
+            -c "Set :SUPublicEDKey $SPARKLE_PUBLIC_KEY" "$PLIST"
+          mkdir -p build/dist
+          if [ "$HAS_DEVELOPER_ID" = true ]; then
+            codesign --force --sign "$CRA_SIGN_IDENTITY" --options runtime --timestamp --preserve-metadata=entitlements build/Cra.app
+            codesign --verify --deep --strict build/Cra.app
+            ditto -c -k --keepParent build/Cra.app build/dist/Cra.zip
+            # The API key when the fork has one, else the Apple ID (notarize.sh takes the first that is set).
+            if [ -n "$API_KEY_P8" ]; then
+              printf '%s\n' "$API_KEY_P8" > "$RUNNER_TEMP/AuthKey.p8"
+              export NOTARY_API_KEY_PATH="$RUNNER_TEMP/AuthKey.p8"
+            fi
+            scripts/notarize.sh build/dist/Cra.zip build/Cra.app
+            rm -f "$RUNNER_TEMP/AuthKey.p8" build/dist/Cra.zip build/dist/Cra.zip.submission
+            # What a Mac that downloads it will decide.
+            spctl --assess --type execute --verbose=2 build/Cra.app
+          else
+            codesign --force --sign "Cra Local Signing" build/Cra.app
+            codesign --verify --strict build/Cra.app
+          fi
+          ditto -c -k --keepParent build/Cra.app build/dist/Cra.zip
+          CRA_UPDATE_URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$RELEASE/Cra.zip" scripts/appcast.sh
+
+      # A regular release, not a pre-release: releases/latest, which the feed's address reads, doesn't see those.
+      - name: Publish
+        if: ${{ env.HAS_KEYS == 'true' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$RELEASE" build/dist/Cra.zip build/dist/appcast.xml build/dist/appcast-stable.xml \
+            --target daily-driver --latest --title "Personal build on Cra ${UPSTREAM#v}" \
+            --notes "A personal build of this fork, for its owner's Macs. Not a release of Cra: those are at https://github.com/VictorKildahl/cra/releases."
