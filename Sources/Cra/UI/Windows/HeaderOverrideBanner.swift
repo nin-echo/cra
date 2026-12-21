@@ -10,13 +10,16 @@ final class HeaderOverrideBannerView: NSView {
     var onTogglePause: (() -> Void)?
     var onAbort: (() -> Void)?
 
-    private let iconView = NSImageView()
-    private let label = NSTextField(labelWithString: "")
-    private let abortButton = NSButton(title: "Abort", target: nil, action: nil)
-    private let buttonDivider = NSView()
-    private let pauseButton = NSButton(title: "Pause", target: nil, action: nil)
-    private let dismissButton = NSButton(title: "Dismiss", target: nil, action: nil)
-    private let bottomHairline = NSView()
+    // Made at the first `configure`: every pane card holds a banner and few ever show one, and the three buttons
+    // took about 9 ms of each new card on the main thread (a tab shown, a space switched to).
+    private lazy var iconView = NSImageView()
+    private lazy var label = NSTextField(labelWithString: "")
+    private lazy var abortButton = NSButton(title: "Abort", target: nil, action: nil)
+    private lazy var buttonDivider = NSView()
+    private lazy var pauseButton = NSButton(title: "Pause", target: nil, action: nil)
+    private lazy var dismissButton = NSButton(title: "Dismiss", target: nil, action: nil)
+    private lazy var bottomHairline = NSView()
+    private(set) var isBuilt = false
 
     private var summary: BrowserHeaders.BannerSummary?
     private var currentTier: BrowserHeaders.BannerLayoutTier = .full
@@ -25,12 +28,17 @@ final class HeaderOverrideBannerView: NSView {
     private var fixedPauseTextWidth: CGFloat = 66
     private var reduceTransparencyObserver: NSObjectProtocol?
 
-    var displayedText: String { label.stringValue }
+    var displayedText: String { isBuilt ? label.stringValue : "" }
 
     override init(frame frameRect: NSRect) {
         super.init(frame: frameRect)
         wantsLayer = true
         layer?.cornerCurve = .continuous
+    }
+
+    private func build() {
+        guard !isBuilt else { return }
+        isBuilt = true
 
         iconView.imageScaling = .scaleProportionallyDown
         addSubview(iconView)
@@ -89,6 +97,7 @@ final class HeaderOverrideBannerView: NSView {
     required init?(coder: NSCoder) { fatalError() }
 
     func configure(with summary: BrowserHeaders.BannerSummary) {
+        build()
         self.summary = summary
         toolTip = summary.bannerToolTip
         updateControlsForCurrentWidth(force: true)
@@ -148,6 +157,7 @@ final class HeaderOverrideBannerView: NSView {
     }
 
     private func applyColors() {
+        guard isBuilt else { return }
         let dark = effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
         let reduceTransparency = ReduceTransparency.shared.isOn
         let paused = summary?.isPaused == true
@@ -223,6 +233,7 @@ final class HeaderOverrideBannerView: NSView {
 
     override func layout() {
         super.layout()
+        guard isBuilt else { return }
         let beforeTier = currentTier
         updateControlsForCurrentWidth()
         if currentTier != beforeTier {

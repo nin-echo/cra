@@ -316,6 +316,11 @@ what one look costs (one claim on the file coordinator, about a millisecond) is 
 - `scripts/test-shiny-toast.sh`: the toast's own layers in a window that is never ordered in: cut by a
   narrow window, its text (and the words after a key cap) ends in "…" before Stop Loading and the ✕;
   whole again in a wide one, its text has its full width and is drawn as before.
+- `scripts/test-header-banner.sh`: a pane card's header override banner off screen: it makes no controls
+  until a header override is first shown (every card holds one, and its buttons took about 9 ms of each new
+  card), then has its text and its three buttons, built once.
+- `scripts/test-symbol-images.sh`: SF Symbols made once per name, size and weight (`SymbolImages`): the same
+  image when asked again, so a bar that sets its glyphs at every sync gives its image views nothing to draw.
 - `scripts/test-pip-corners.sh`: the Picture in Picture hover controls in a transparent window like the
   overlay, read back through the window server: shown, the dark layer stays inside the window's 6 pt
   corners at every size class (#463).

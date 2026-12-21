@@ -39,6 +39,7 @@ enum AskOnPageServiceTests {
         await streamingAndHistory()
         await aFollowUpKeepsItsOwnCurrentQuestionAndAnswer()
         await invalidationAndTimeout()
+        await aRefreshWithNothingAskedLeavesTheModelAlone()
         await synchronousConfigurationInvalidation()
         await failuresAndOverflow()
         await aRefusedAnswerIsAskedAgainInPlainText()
@@ -127,6 +128,29 @@ enum AskOnPageServiceTests {
                && service.messages.allSatisfy { $0.answer?.hasVerifiedQuote == true },
                "each completed follow-up retains its own answer and exact source citation")
         service.clear()
+    }
+
+    /// A window refreshes its service at every tab switch and space switch: with nothing asked there is nothing to
+    /// clear, so the model's availability (a call into FoundationModels) is not read; with a conversation it is, and
+    /// a model that went away takes the conversation with it.
+    private static func aRefreshWithNothingAskedLeavesTheModelAlone() async {
+        let browser = BrowserManager(), provider = Provider(), clock = ManualScheduler(), flags = Flags()
+        var reads = 0
+        let service = AskOnPageService(browsers: browser, enabled: { flags.enabled }, available: { reads += 1; return flags.available },
+            clock: clock, countTokens: count, generate: provider.stream)
+        reads = 0
+        for _ in 0..<5 { service.refresh() }
+        expect(reads == 0, "a refresh with nothing asked reads no availability (\(reads) reads)")
+        expect(service.ask("Question", language: "English"), "a question starts as before")
+        reads = 0
+        service.refresh()
+        expect(reads > 0 && service.current != nil, "with a question asked, a refresh reads it and keeps the question")
+        flags.available = false
+        service.refresh()
+        expect(service.current == nil && service.phase == .idle, "and a model gone at a refresh takes the question with it")
+        reads = 0
+        service.refresh()
+        expect(reads == 0, "cleared, the service reads no availability again")
     }
 
     private static func invalidationAndTimeout() async {
