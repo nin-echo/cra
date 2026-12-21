@@ -87,6 +87,23 @@ public enum SpaceDock {
         return (0..<count).map { $0 == open ? openCellWidth : rest }
     }
 
+    /// The dock on a light space with the app in front, Arc 1.178.2 beside Cra on the same grounds (19 Dec 2026, the
+    /// screen at 2x, a teal and a blue space on macOS Light and Dark). How far each glyph's ink is toward black:
+    ///
+    /// | | Arc | Cra was |
+    /// |---|---|---|
+    /// | Library, + | 0.57–0.59 | 0.27–0.29 |
+    /// | the open space's symbol | the space's darkest shade: (46,95,91), (58,76,184) | near black, 0.88 |
+    /// | the other spaces' symbols | 0.27–0.31 | 0.39–0.43 |
+    ///
+    /// The Library glyph and the + take the tone the sidebar's top row has in front (black 0.59) and Arc's background
+    /// tone behind another app; an open space's symbol is drawn in its own `shadedDark`; a symbol at rest is at 0.31 of
+    /// the ink (an emoji keeps 0.45). The + sits 2 pt nearer the sidebar's edge (Arc's ink starts at 248 pt, Cra's at 246).
+    public static func buttonInk(front: Bool) -> Double { front ? 0.59 : 0.26 }
+    public static let restingSymbolOpacity: CGFloat = 0.31
+    public static let restingEmojiOpacity: CGFloat = 0.45
+    public static let plusOutset: CGFloat = 2
+
     /// The dot's ink: black on a light space and white on a dark one, at this alpha. Arc 1.171
     /// (8 Nov 2026, over the sidebar's fill): the open space's dot 0.5 either way, the others 0.25
     /// on light and 0.18 on dark, squeezed or not.

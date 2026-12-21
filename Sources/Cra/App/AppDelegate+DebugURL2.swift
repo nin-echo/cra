@@ -957,6 +957,17 @@ extension AppDelegate {
         // that spot is in the window, what the row's list (or the tile) hovered, and whether the tip
         // controller counts the pointer as on it (tip=1). A row or tile of a space beside the shown one
         // lies under the page; it took the hover and showed its tip there by the pointer (#527).
+        // hoverSweep=<label>[&rounds=n]: the pointer swept over the sidebar's rows, and the main thread's time a step.
+        if let label = dict["hoverSweep"] {
+            func lists(_ v: NSView) -> [SpaceListView] { (v as? SpaceListView).map { [$0] } ?? v.subviews.flatMap(lists) }
+            let list = lists(main.shell.sidebarHost).filter { $0.window != nil && !$0.isHiddenOrHasHiddenAncestor }.max { $0.rows.count < $1.rows.count }
+            if let frames = dict["live"].flatMap(Int.init) {
+                list?.debugHoverSweepLive(label: label, frames: frames)
+            } else {
+                CraLog.note("sidebar hover sweep \(label): " + (list?.debugHoverSweep(rounds: dict["rounds"].flatMap(Int.init) ?? 5) ?? "no list"))
+            }
+            return true
+        }
         if let title = dict["pointerOn"], let window = main.window {
             let label = dict["label"] ?? title
             func all(_ v: NSView) -> [NSView] { [v] + v.subviews.flatMap(all) }

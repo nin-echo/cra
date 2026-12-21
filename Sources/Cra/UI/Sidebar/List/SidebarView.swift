@@ -2317,6 +2317,8 @@ final class SpaceDockView: NSView {
     private var cells: [UUID: SpaceCellView] = [:]
     private var order: [UUID] = []
     private var focused: UUID?
+    /// The open space's own shade for its symbol on a light space (SpaceDock.buttonInk's table); nil on a dark one.
+    private var openInk: NSColor?
     private var incognito = false
     private var colors = SidebarColors()
     private var hovered: UUID? { didSet { if hovered != oldValue { hoverChanged() } } }
@@ -2447,6 +2449,10 @@ final class SpaceDockView: NSView {
             // keeps the + in a Blank Window).
             spaces = store.isStandalone(window: ui.windowID) || store.hidesSpaceIcons(f) ? [] : store.orderedSpaces
             pending = ui.spaceCreation
+            // The + takes the top row's tone in front and behind (SpaceDock.buttonInk); the open space's symbol its own shade.
+            plus.active = ui.appActive
+            let shade = store.focusedSpace(window: ui.windowID).theme.shown.shadedDark
+            openInk = colors.isDark ? nil : NSColor(srgbRed: shade.r, green: shade.g, blue: shade.b, alpha: 1)
         }) { [weak self] in self?.sync() }
         library.colors = colors
         plus.colors = colors
@@ -2543,7 +2549,7 @@ final class SpaceDockView: NSView {
         let wide = wide
         for (id, c) in cells {
             c.setState(selected: id == focused, hovered: hovered == id && reorder == nil, pressed: reorder?.id == id,
-                       wide: id == wide, squeezed: squeezed, colors: colors, animated: animated)
+                       wide: id == wide, squeezed: squeezed, colors: colors, openInk: id == focused ? openInk : nil, animated: animated)
             if settleSwipe { c.setSwipeInk(nil, settleVelocity: ui.spaceSettleVelocity) }
         }
         updateSwipeInk()
@@ -2670,7 +2676,7 @@ final class SpaceDockView: NSView {
         super.layout()
         let h = bounds.height
         library.frame = NSRect(x: 0, y: (h - Self.librarySide) / 2, width: Self.librarySide, height: Self.librarySide)
-        plus.frame = NSRect(x: strip.maxX - plus.size.width, y: (h - plus.size.height) / 2,
+        plus.frame = NSRect(x: strip.maxX - plus.size.width + SpaceDock.plusOutset, y: (h - plus.size.height) / 2,
                             width: plus.size.width, height: plus.size.height)
         // A narrower sidebar can squeeze the dock into dots.
         refreshCells()
@@ -2851,6 +2857,7 @@ final class SpaceCellView: NSView, ArcTooltipTarget {
     private let dot = CALayer()
     private var icon = SpaceIcon.none
     private var mark = SpaceDockMark.dot(diameter: SpaceDock.dotDiameter)
+    private var openInk: NSColor?
     /// What the cell shows for cra://debug?spaceDockPictures: its mark, then " picture" while the picture shows and
     /// " tinted" when it's drawn in the ink.
     var pictureLabel: String {
@@ -2919,9 +2926,10 @@ final class SpaceCellView: NSView, ArcTooltipTarget {
     /// is a dot. `animated`: the hovered space took the wide cell, so the icon and dot cross-fade
     /// as the cells slide.
     func setState(selected: Bool, hovered: Bool, pressed: Bool, wide: Bool, squeezed: Bool, colors: SidebarColors,
-                  animated: Bool = false) {
+                  openInk: NSColor? = nil, animated: Bool = false) {
         self.selected = selected
         self.colors = colors
+        self.openInk = openInk
         lit = SpaceDock.isLit(isOpen: selected, hovered: hovered, pressed: pressed, isWide: wide, squeezed: squeezed)
         let mark = SpaceDock.mark(for: icon, isOpen: wide, squeezed: squeezed)
         if mark != self.mark {
@@ -2954,9 +2962,10 @@ final class SpaceCellView: NSView, ArcTooltipTarget {
         }
         emojiHolder.isHidden = { if case .dot = mark { return true } else { return false } }()
         dot.isHidden = !emojiHolder.isHidden
-        symbol.contentTintColor = colors.textPrimary
+        // The open space's symbol in the space's own shade, as Arc's (SpaceDock.buttonInk's table).
+        symbol.contentTintColor = openInk ?? colors.textPrimary
         // A tinted picture takes the symbol's ink (Space.iconImageTinted).
-        picture.contentTintColor = colors.textPrimary
+        picture.contentTintColor = openInk ?? colors.textPrimary
         let fade: SidebarHoverFade? = animated && !squeezed && window != nil && swipeInk == nil && !ReduceMotion.isOn ? .space : nil
         refreshInk(fade: fade)
         // Arc fills a hovered cell only when the dock has room; a squeezed one shows the icon instead.
@@ -2985,7 +2994,8 @@ final class SpaceCellView: NSView, ArcTooltipTarget {
                 .withAlphaComponent(dim + (full - dim) * ink).cgColor
             SidebarHoverFade.fill(fill, on: dot, fade: fade)
         } else {
-            let opacity = 0.45 + 0.55 * ink
+            let rest: CGFloat = { if case .emoji = mark { return SpaceDock.restingEmojiOpacity }; return SpaceDock.restingSymbolOpacity }()
+            let opacity = rest + (1 - rest) * ink
             // A queued refresh with the same destination lets the hover or swipe finish.
             if !immediate, emojiHolder.alphaValue == opacity,
                layer?.animation(forKey: Self.inkSettleKey) != nil || layer?.animation(forKey: SidebarHoverFade.key) != nil { return }
@@ -3258,6 +3268,7 @@ final class LibraryButtonView: NSView {
         let (download, active) = withObservationTracking { (ui.recentDownload, ui.appActive) } onChange: { [weak self] in
             Task { @MainActor in self?.observe() }
         }
+        glyph.front = active
         // The hover area takes the bin in once it has a file (#1718): new each time the bin comes, goes or gets one.
         defer { if window != nil { updateTrackingAreas() } }
         guard let download else { bin.isHidden = true; shownDownload = nil; return }

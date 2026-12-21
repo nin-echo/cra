@@ -19,7 +19,7 @@ cra://debug?selectTab=n=overview
 expect-log n=overview HTTP
 wait 1
 cra://debug?groupHeaders=open
-expect-log group headers open: .*Project\[arc icon=1 medium \d+ h\d+ chevron=none count=0 hover=none\]
+expect-log group headers open: .*Project\[arc icon=1 semibold \d+ h\d+ chevron=none count=0 hover=none\]
 
 # Closed while Fixture overview is open, it keeps the tab in sight under it, its glyph with Arc's dots, and the pointer
 # shows the − in place of the tab count.
@@ -28,7 +28,7 @@ wait 1
 cra://debug?closedFolderTabs=peeked
 expect-log closed folder tabs peeked: Project: Fixture overview shown loaded, Fixture mock hidden$
 cra://debug?groupHeaders=peeked
-expect-log group headers peeked: .*Project\[arc icon=1\+dots medium \d+ h\d+ chevron=none count=0 hover=minus\]
+expect-log group headers peeked: .*Project\[arc icon=1\+dots semibold \d+ h\d+ chevron=none count=0 hover=minus\]
 
 # Pressed: Fixture overview closes and goes back inside, still pinned in Project; the folder stays closed, the dots go,
 # and the pointer shows the tab count again.
@@ -40,7 +40,7 @@ expect-log closed folder tabs closed: Project: Fixture overview hidden, Fixture 
 cra://debug?todayOrder=pinned&section=pinned
 expect-log today order pinned: Project\{\S+n=overview , \S+n=mock\} \| \S+n=pin$
 cra://debug?groupHeaders=closed
-expect-log group headers closed: .*Project\[arc icon=1 medium \d+ h\d+ chevron=none count=1 hover=none\]
+expect-log group headers closed: .*Project\[arc icon=1 semibold \d+ h\d+ chevron=none count=1 hover=none\]
 
 # "Show loaded tabs in closed folders" on: Fixture mock loads with Project open, the open tab goes to Fixture loose, and
 # Project closes keeping the loaded tab in sight. The − closes it too; Fixture loose stays open.
@@ -58,7 +58,7 @@ wait 1
 cra://debug?closedFolderTabs=loaded
 expect-log closed folder tabs loaded: Project: Fixture overview hidden, Fixture mock shown loaded$
 cra://debug?groupHeaders=loaded
-expect-log group headers loaded: .*Project\[arc icon=1\+dots medium \d+ h\d+ chevron=none count=0 hover=minus\]
+expect-log group headers loaded: .*Project\[arc icon=1\+dots semibold \d+ h\d+ chevron=none count=0 hover=minus\]
 cra://debug?pressGroupClose=Project
 expect-log group close Project: pressed
 wait 1
@@ -88,6 +88,6 @@ wait 1
 cra://debug?closedFolderTabs=two-closed
 expect-log closed folder tabs two-closed: Project: Fixture overview hidden, Fixture mock hidden$
 cra://debug?groupHeaders=two-closed
-expect-log group headers two-closed: .*Project\[arc icon=1 medium \d+ h\d+ chevron=none count=\d+ hover=none\]
+expect-log group headers two-closed: .*Project\[arc icon=1 semibold \d+ h\d+ chevron=none count=\d+ hover=none\]
 cra://debug?selectedTab=two-after
 expect-log selected tab two-after: \S+n=(loose|pin)$

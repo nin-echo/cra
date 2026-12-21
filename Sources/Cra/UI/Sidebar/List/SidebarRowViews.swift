@@ -740,8 +740,13 @@ final class SidebarGlyphButton: NSView {
     // Rows hide their buttons rather than remove them: a hidden one must not take the row's
     // clicks or run the action it had when it last showed (AppKit's hitTest skips hidden views).
     override func hitTest(_ point: NSPoint) -> NSView? {
-        !isHiddenOrHasHiddenAncestor && frame.insetBy(dx: -hitOutset, dy: 0).contains(point) ? self : nil
+        !faded && !isHiddenOrHasHiddenAncestor && frame.insetBy(dx: -hitOutset, dy: 0).contains(point) ? self : nil
     }
+
+    /// Out of sight through its layer, not hidden, and taking no click: a tab row's ✕ comes and goes with every row the
+    /// pointer crosses, and hiding or showing a view makes AppKit work out the window's opaque region again and hold
+    /// the frame for the window server (SidebarHoverControls.fades).
+    var faded = false { didSet { if faded != oldValue { layer?.opacity = faded ? 0 : 1 } } }
 
     /// Clicks and hover reach this far past the drawn box, left and right (the sidebar header's 2 pt gaps, #818).
     var hitOutset: CGFloat = 0 { didSet { if hitOutset != oldValue { updateTrackingAreas() } } }
@@ -2666,7 +2671,7 @@ final class TabRowView: SidebarRowView, ArcTooltipTarget, NSTextFieldDelegate {
         let resting = isHovered
         isHovered = true
         defer { isHovered = resting }
-        guard let kind = closeKind, closeButton.superview != nil, !closeButton.isHidden else { return "none" }
+        guard let kind = closeKind, closeButton.superview != nil, !closeButton.isHidden, !closeButton.faded else { return "none" }
         return "\(closeButton.debugSymbol) \"\(kind.help)\""
     }
 
@@ -2733,13 +2738,21 @@ final class TabRowView: SidebarRowView, ArcTooltipTarget, NSTextFieldDelegate {
             shown.append(closeButton)
         }
         guard shown.map(ObjectIdentifier.init) != accessories.map(ObjectIdentifier.init) else { return }
-        for v in accessories where !shown.contains(where: { $0 === v }) { v.isHidden = true }
+        for v in accessories where !shown.contains(where: { $0 === v }) { setShown(v, false) }
         for v in shown {
             if v.superview == nil { addSubview(v) }
-            v.isHidden = false
+            setShown(v, true)
         }
         accessories = shown
         needsLayout = true
+    }
+
+    /// The ✕ is at every row's end the pointer crosses: it fades through its layer (SidebarGlyphButton.faded). The
+    /// others change with the tab, not with the pointer, and are hidden as before.
+    private func setShown(_ view: NSView, _ on: Bool) {
+        guard SidebarHoverControls.fades, view === closeButton else { return view.isHidden = !on }
+        if closeButton.isHidden { closeButton.isHidden = false }
+        closeButton.faded = !on
     }
 
     override func layout() {
@@ -2991,9 +3004,11 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
     private var group = TabGroupCards.Group.folder
     /// Arc's − "Close This Folder" shows under the pointer (TabGroupCards.closesTabsInSight, #1493).
     private var closesInSight = false
+    /// A closed folder's tab count, kept in the row between passes of the pointer (SidebarHoverControls.fades).
+    private var countLabel: NSTextField?
     /// On cards, a group's icon in the glyph's place (GroupIcon), made when a group first shows one.
     private var favicon: SidebarFaviconView?
-    /// The name's weight as drawn: Arc's medium, or Dia's semibold on cards.
+    /// The name's weight as drawn (Header.semibold): Arc's and Dia's are semibold.
     private var semibold = false
     private var chevron: GroupChevronView?
 
@@ -3106,7 +3121,9 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
     /// Arc's − on a closed folder that keeps tabs in sight (#1493); a closed folder's tab count on hover, which Dia's
     /// header doesn't have.
     private func rebuildAccessory() {
-        accessory?.removeFromSuperview()
+        // The count stays in the row, out of sight through its layer (SidebarHoverControls.fades): a closed folder shows it
+        // under every pass of the pointer.
+        if let count = countLabel, accessory === count { count.layer?.opacity = 0 } else { accessory?.removeFromSuperview() }
         accessory = nil
         closesInSight = false
         guard let m = model, let list else { return }
@@ -3142,14 +3159,21 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
             accessory = closeInSightButton(id, list: list)
             closesInSight = true
         } else if hover && !m.expanded && header.countOnHover {
-            let l = NSTextField.sidebarLabel(size: 11, weight: .medium)
-            l.stringValue = "\(m.tabCount)"
-            l.textColor = colors.textTertiary
-            l.sizeToFit()
+            let l = (SidebarHoverControls.fades ? countLabel : nil) ?? NSTextField.sidebarLabel(size: 11, weight: .medium)
+            if l.stringValue != "\(m.tabCount)" {
+                l.stringValue = "\(m.tabCount)"
+                l.sizeToFit()
+            }
+            if l.textColor != colors.textTertiary { l.textColor = colors.textTertiary }
+            if SidebarHoverControls.fades {
+                l.wantsLayer = true
+                l.layer?.opacity = 1
+                countLabel = l
+            }
             accessory = l
         }
         _ = list
-        if let a = accessory { addSubview(a) }
+        if let a = accessory, a.superview == nil { addSubview(a) }
         needsLayout = true
     }
 
@@ -3198,7 +3222,7 @@ final class FolderRowView: SidebarRowView, NSTextFieldDelegate {
         glyph.frame = NSRect(x: x, y: (h - 20) / 2, width: CraMetrics.favicon, height: 20)
         // Where a tab's favicon sits in its row.
         favicon?.frame = NSRect(x: x, y: (h - CraMetrics.favicon) / 2, width: CraMetrics.favicon, height: CraMetrics.favicon)
-        x += CraMetrics.favicon + 11
+        x += CraMetrics.favicon + CraMetrics.iconToTitle
         var right = bounds.width
         if let a = accessory {
             let s = a.frame.size
@@ -3580,7 +3604,7 @@ final class SplitRowView: SidebarRowView, NSTextFieldDelegate, ArcTooltipTarget 
             var x = CraMetrics.rowLeading + CGFloat(m.depth) * CraMetrics.indent
             countBadge.frame = NSRect(x: x, y: (h - CraMetrics.favicon) / 2, width: CraMetrics.favicon, height: CraMetrics.favicon)
             iconView.frame = countBadge.frame
-            x += CraMetrics.favicon + 11
+            x += CraMetrics.favicon + CraMetrics.iconToTitle
             let right = button?.minX ?? bounds.width - 6
             let th = titleLabel.intrinsicContentSize.height
             titleLabel.frame = NSRect(x: x - SidebarText.inset, y: (h - th) / 2, width: max(0, right - 4 - x) + 2 * SidebarText.inset, height: th)
@@ -3905,7 +3929,7 @@ final class SplitCellView: NSView, ArcTooltipTarget {
             right = close.frame.minX
         }
         let th = titleLabel.intrinsicContentSize.height
-        let x = fx + CraMetrics.favicon + 11
+        let x = fx + CraMetrics.favicon + CraMetrics.iconToTitle
         titleLabel.frame = NSRect(x: x - SidebarText.inset, y: (h - th) / 2, width: max(0, right - 4 - x) + 2 * SidebarText.inset, height: th)
     }
 
@@ -3948,7 +3972,7 @@ final class LiveStatusRowView: SidebarRowView {
 
     required init?(coder: NSCoder) { fatalError() }
 
-    static func leading(depth: Int) -> CGFloat { CraMetrics.rowLeading + CGFloat(depth) * CraMetrics.indent + CraMetrics.favicon + 11 }
+    static func leading(depth: Int) -> CGFloat { CraMetrics.rowLeading + CGFloat(depth) * CraMetrics.indent + CraMetrics.favicon + CraMetrics.iconToTitle }
 
     static func height(_ m: LiveStatusModel, width: CGFloat) -> CGFloat {
         let w = max(1, width - leading(depth: m.depth) - 10)
@@ -4132,7 +4156,7 @@ final class InstantLinksRowView: SidebarRowView {
         CATransaction.setDisableActions(true)
         spinner.position = CGPoint(x: x + CraMetrics.favicon / 2, y: h / 2)
         CATransaction.commit()
-        let textX = x + CraMetrics.favicon + 11
+        let textX = x + CraMetrics.favicon + CraMetrics.iconToTitle
         var right = bounds.width - TabRowTrailing.endInset
         if showsClose {
             let s = closeButton.size
@@ -4203,7 +4227,9 @@ final class NewTabRowView: SidebarRowView {
         let fill = baseFill()
         let f = fill == colors.selectedFill ? "selected" : fill == colors.hoverFill ? "hover" : fill == .clear ? "clear" : "other"
         let ink = label.textColor
-        let i = ink == colors.textPrimary ? "primary" : ink == colors.textSecondary ? "secondary" : "other"
+        // The muted row's words on a light space are Arc's fainter ink (NewTabRowLook.mutedLabel), still its secondary look.
+        let muted = NSColor.black.withAlphaComponent(NewTabRowLook.mutedLabel)
+        let i = ink == colors.textPrimary ? "primary" : ink == colors.textSecondary || (!colors.isDark && ink == muted) ? "secondary" : "other"
         return "fill=\(f) ink=\(i) lifted=\(look.lifted ? 1 : 0) hovered=\(isHovered ? 1 : 0)"
     }
 
@@ -4213,9 +4239,9 @@ final class NewTabRowView: SidebarRowView {
     var debugTitleTop: String { String(format: "%g", label.frame.minY) }
 
     private func refreshColors() {
-        let c = look.ink == .primary ? colors.textPrimary : colors.textSecondary
-        plus.contentTintColor = c
-        label.textColor = c
+        let base: NSColor = colors.isDark ? .white : .black
+        plus.contentTintColor = look.ink == .primary ? colors.textPrimary : colors.isDark ? colors.textSecondary : base.withAlphaComponent(NewTabRowLook.mutedPlus)
+        label.textColor = look.ink == .primary ? colors.textPrimary : colors.isDark ? colors.textSecondary : base.withAlphaComponent(NewTabRowLook.mutedLabel)
         preview.textColor = colors.textTertiary
     }
 
@@ -5084,7 +5110,7 @@ final class GroupHeaderRowView: SidebarRowView {
         if let g = glyph {
             // Where a folder's glyph and name sit (FolderRowView).
             g.frame = NSRect(x: x, y: (h - 20) / 2, width: CraMetrics.favicon, height: 20)
-            x += CraMetrics.favicon + 11
+            x += CraMetrics.favicon + CraMetrics.iconToTitle
         }
         let th = titleLabel.intrinsicContentSize.height
         titleLabel.frame = NSRect(x: x - SidebarText.inset, y: (h - th) / 2, width: max(0, right - 8 - x) + 2 * SidebarText.inset, height: th)

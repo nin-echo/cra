@@ -13,8 +13,8 @@ wait 3
 cra://debug?selectTab=n=l2
 wait 1
 cra://debug?groupHeaders=off
-expect-log group headers off: .*Group 1\[arc icon=1 medium \d+ h\d+ chevron=none count=0 hover=xmark\]
-expect-log group headers off: .*Group 2\[arc icon=1 medium \d+ h\d+ chevron=none count=0 hover=xmark\]
+expect-log group headers off: .*Group 1\[arc icon=1 semibold \d+ h\d+ chevron=none count=0 hover=xmark\]
+expect-log group headers off: .*Group 2\[arc icon=1 semibold \d+ h\d+ chevron=none count=0 hover=xmark\]
 
 cra://debug?pressGroupClose=Group%201
 expect-log group close Group 1: pressed
