@@ -36,6 +36,28 @@ struct LoadingIndicatorTests {
         #expect(ends(at: LoadingIndicator.sweepTailStart * LoadingIndicator.sweepPeriod) == [0, 1])
     }
 
+    /// Arc's pill breathes (Arc 1.178.2, 21 Dec 2026, 60 fps): it grows from 42 to 48 pt as it comes, holds for a
+    /// tenth of a second, and shrinks as it goes. Cra's only faded, at one size, with no hold.
+    @Test func thePillGrowsAsItBrightensAndHoldsAtItsFullest() {
+        #expect(LoadingIndicator.pulseScale(opacity: 0) * LoadingIndicator.pillWidth == 42)
+        #expect(LoadingIndicator.pulseScale(opacity: 0.5) * LoadingIndicator.pillWidth == 45)
+        #expect(LoadingIndicator.pulseScale(opacity: 1) == 1)
+        #expect(LoadingIndicator.pulseScale(opacity: 3) == 1 && LoadingIndicator.pulseScale(opacity: -1) == LoadingIndicator.pulseScaleLow)
+        let k = LoadingIndicator.pulseKeyframes
+        let full = k.filter { $0.opacity == 1 }.map { $0.time * LoadingIndicator.pulsePeriod }
+        #expect(full.count == 2 && abs(full[0] - 0.7) < 1e-9 && abs(full[1] - full[0] - 0.1) < 1e-9)
+        #expect(abs((k[3].time - k[2].time) * LoadingIndicator.pulsePeriod - 0.65) < 1e-9)
+        #expect(k.first?.opacity == 0 && k.last?.opacity == 0)
+    }
+
+    /// A load that ends while the pill pulses lets the breath out at its own pace: 0.65 s from its fullest, less from
+    /// less. Cra cut it in 0.2 s from wherever it was.
+    @Test func aLoadThatEndsLetsTheBreathOut() {
+        #expect(LoadingIndicator.breatheOut(from: 1) == 0.65)
+        #expect(abs(LoadingIndicator.breatheOut(from: 0.5) - 0.325) < 1e-9)
+        #expect(LoadingIndicator.breatheOut(from: 0) == 0 && LoadingIndicator.breatheOut(from: 2) == 0.65)
+    }
+
     /// The pulse and sweep repeat forever; with Power saving mode active a window in the background shows
     /// the bar still instead, and without it every window moves it, as Arc does (#1068).
     @Test(.bug("https://github.com/VictorKildahl/cra/issues/1068"))

@@ -1,7 +1,7 @@
 import AppKit
 
 /// Arc's loading bar at the top middle of the window chrome (LoadingIndicator has Arc's
-/// numbers): a pill that pulses while the server hasn't answered, widening into a track that a
+/// numbers): a pill that breathes, growing as it brightens, while the server hasn't answered, widening into a track that a
 /// segment sweeps until the page has loaded, then a flash that shrinks away. Like Arc, it moves
 /// whatever Reduce Motion says. The mouse goes through it to the window behind.
 final class LoadingIndicatorView: NSView {
@@ -121,21 +121,47 @@ final class LoadingIndicatorView: NSView {
         setWidth(CGFloat(LoadingIndicator.pillWidth))
         setLit(true)
         guard moves else { return holdStill() }
-        let a = CAKeyframeAnimation(keyPath: "opacity")
+        // One breath: the pill grows as it brightens and shrinks as it dims (LoadingIndicator.pulseScale). One group
+        // under one key, so the two stay in step.
         let k = LoadingIndicator.pulseKeyframes
-        a.values = k.map { Float($0.opacity) }
-        a.keyTimes = k.map { NSNumber(value: $0.time) }
-        a.timingFunctions = Array(repeating: CAMediaTimingFunction(name: .easeInEaseOut), count: k.count - 1)
-        a.duration = LoadingIndicator.pulsePeriod
-        a.repeatCount = .infinity
-        track.add(a, forKey: "pulse")
+        let frames = [("opacity", k.map(\.opacity)), ("transform.scale", k.map { LoadingIndicator.pulseScale(opacity: $0.opacity) })].map { path, values in
+            let a = CAKeyframeAnimation(keyPath: path)
+            a.values = values
+            a.keyTimes = k.map { NSNumber(value: $0.time) }
+            a.timingFunctions = Array(repeating: Self.breath, count: k.count - 1)
+            return a
+        }
+        let group = CAAnimationGroup()
+        group.animations = frames
+        group.duration = LoadingIndicator.pulsePeriod
+        group.repeatCount = .infinity
+        track.add(group, forKey: "pulse")
+    }
+
+    private static let breath: CAMediaTimingFunction = {
+        let c = LoadingIndicator.pulseCurve
+        return CAMediaTimingFunction(controlPoints: Float(c.x1), Float(c.y1), Float(c.x2), Float(c.y2))
+    }()
+
+    /// The pill's size mid-breath, for what takes over from the pulse.
+    private var shownScale: CGFloat { track.presentation()?.value(forKeyPath: "transform.scale") as? CGFloat ?? 1 }
+
+    private func scale(from: CGFloat, to: CGFloat, duration: CFTimeInterval, timing: CAMediaTimingFunction) {
+        let a = CABasicAnimation(keyPath: "transform.scale")
+        a.fromValue = from
+        a.toValue = to
+        a.duration = duration
+        a.timingFunction = timing
+        track.add(a, forKey: "scale")
     }
 
     /// The pulsing pill widens into the track, lit, and the sweep picks up as its tail sets off.
     private func expand() {
         let opacity = track.presentation()?.opacity ?? track.opacity
+        let size = shownScale
         track.removeAllAnimations()
         track.opacity = 1
+        scale(from: size, to: 1, duration: 0.15, timing: CAMediaTimingFunction(name: .easeOut))
         let from = width
         setWidth(Self.trackWidth)
         let grow = CABasicAnimation(keyPath: "bounds.size.width")
@@ -194,14 +220,18 @@ final class LoadingIndicatorView: NSView {
     private func finish(from old: LoadingIndicator.Phase) {
         let opacity = track.presentation()?.opacity ?? track.opacity
         let from = track.presentation()?.bounds.size.width ?? width
+        let size = shownScale
         stop()
         setLit(true)
+        // The pill lets its breath out at the pulse's own pace, shrinking as it dims.
+        let out = LoadingIndicator.breatheOut(from: Double(opacity))
         let fade = CABasicAnimation(keyPath: "opacity")
         fade.fromValue = old == .waiting ? opacity : 1
         fade.toValue = 0
-        fade.duration = old == .waiting ? 0.2 : LoadingIndicator.finishDuration
-        fade.timingFunction = CAMediaTimingFunction(name: .easeIn)
+        fade.duration = old == .waiting ? out : LoadingIndicator.finishDuration
+        fade.timingFunction = old == .waiting ? Self.breath : CAMediaTimingFunction(name: .easeIn)
         track.add(fade, forKey: "fade")
+        if old == .waiting { scale(from: size, to: CGFloat(LoadingIndicator.pulseScaleLow), duration: out, timing: Self.breath) }
         guard old == .loading else { return }
         setWidth(CGFloat(LoadingIndicator.finishWidth))
         let shrink = CABasicAnimation(keyPath: "bounds.size.width")

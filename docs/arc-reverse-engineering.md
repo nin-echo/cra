@@ -6864,6 +6864,23 @@ adds to the ground beside it, or where its ink sits, not its colour.
   further: Cra takes the middle of each, and then cuts "Trick Dog Title - Trick Descripti…" and "Nonimmigrant Visa -
   Instruc…" at Arc's letter, the second with its dots on Arc's pixels.
 
+## The loading pill breathes (Arc 1.178.2, 21 Dec 2026, the owner's 60 fps recording at 2x)
+
+One pulse of the pill over a light theme, as a page that took about a second came in, read frame by frame
+(`LoadingIndicator.pulseKeyframes`, `pulseCurve`, `pulseScaleLow`, `breatheOut`):
+
+- It grows as it brightens: 84 px wide as it appears, 90 at half, 96 (48 pt) at its fullest, and 6 to 8 px tall the
+  same way; then back. Its size is its opacity: 0.875 of full at nothing, in a straight line to 1. Cra's stayed 48 pt
+  and only faded.
+- 42 frames in (0.70 s), 6 frames at its fullest (0.10 s, black at 0.773), 39 frames out (0.65 s). Cra had no hold.
+- Both ways follow one curve, a little slower to start than to end: cubic Bézier (0.2, 0, 0.75, 1) is within 0.02
+  of it, where ease in, ease out is 0.06 off.
+- The page arrived while the pill was on its way out, and it went on down the same curve. Cra cut the pill in 0.2 s
+  from wherever it was, so a load ending at the pill's fullest snapped it off.
+- Not in the recording: the time off between two breaths (Cra keeps the 1.6 s period of the 2 Nov recording, so
+  0.15 s), and what Arc does when the page arrives while the pill is still coming (Cra lets out what it has, at the
+  same pace).
+
 ## The floating sidebar's ground, a folder's name and the developer bar (Arc 1.178.2, 20 Dec 2026, the screen at 2x)
 
 The owner's captures of Arc in front against a test copy of Cra captured as a screen region in the same states.

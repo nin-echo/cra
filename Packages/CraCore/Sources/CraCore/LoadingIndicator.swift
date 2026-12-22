@@ -37,10 +37,29 @@ public enum LoadingIndicator {
     public static let trackAlpha: Double = 0.18
 
     public static let pulsePeriod: Double = 1.6
-    /// Opacity of the waiting pill through one pulse: time (0...1 of `pulsePeriod`) and value.
+    /// Opacity of the waiting pill through one pulse: time (0...1 of `pulsePeriod`) and value. The pill breathes: in
+    /// over 0.7 s, held for 0.1 s, out over 0.65 s (Arc 1.178.2, 21 Dec 2026, the owner's 60 fps recording of one
+    /// pulse over a light theme: 42 frames up, 6 at 0.773 black, 39 down). The rest of the period it is off.
     public static let pulseKeyframes: [(time: Double, opacity: Double)] = [
-        (0, 0), (0.7 / 1.6, 1), (1.35 / 1.6, 0), (1, 0),
+        (0, 0), (0.7 / 1.6, 1), (0.8 / 1.6, 1), (1.45 / 1.6, 0), (1, 0),
     ]
+    /// The curve of the way in and of the way out, a cubic Bézier's control points: a little slower to start than
+    /// to end. Fitted to the same recording within 0.02 of full on both ways; ease in, ease out was 0.06 off.
+    public static let pulseCurve: (x1: Double, y1: Double, x2: Double, y2: Double) = (0.2, 0, 0.75, 1)
+    /// The pill's size at the ends of a breath, of its full size: Arc's is 42 pt wide as it appears and 48 pt at
+    /// its fullest, thinner by as much, and grows with its opacity (84, 90 and 96 px at 0, half and full).
+    public static let pulseScaleLow: Double = 0.875
+
+    /// The pill's size, of its full size, while it is `opacity` (0...1) into a breath.
+    public static func pulseScale(opacity: Double) -> Double {
+        pulseScaleLow + (1 - pulseScaleLow) * min(max(opacity, 0), 1)
+    }
+
+    /// How long a pill at `opacity` (0...1) takes to breathe out once its load ends before the track came: the rest
+    /// of the breath at its own pace, not a cut. Arc's went on down the same 0.65 s curve as its page arrived.
+    public static func breatheOut(from opacity: Double) -> TimeInterval {
+        0.65 * min(max(opacity, 0), 1)
+    }
 
     public static let sweepPeriod: Double = 1.12
     /// Where the segment's head has finished and its tail starts, as a fraction of the cycle. A
