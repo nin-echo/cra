@@ -473,6 +473,11 @@ the run: rebase by hand and push. After a clean one, rebase and push all the sam
 build takes upstream's newest main with it, since the branch on GitHub still pins the older Chrome. A release of
 upstream's, a rebuilt engine of the same Chrome and a main that only moved build nothing.
 
+**A build no runner took.** GitHub's Xcode 27 Macs are scarce: a build job that waits 15 minutes for one is cancelled
+before any step runs, and the run goes red though nothing of the fork's failed. `.github/workflows/mine-retry.yml` runs
+such a run's missing jobs again, up to eleven more times (about three hours), while its commit is still
+`daily-driver`'s newest. A job that really failed, or was stopped by hand, is not retried.
+
 The workflow keeps two watches on the engine.
 
 **The archive it first built with.** The owner of a GitHub release can replace its files, and the fork's build signs

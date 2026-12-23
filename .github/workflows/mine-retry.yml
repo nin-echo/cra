@@ -1,0 +1,53 @@
+name: Retry a fork's build no runner took
+
+# GitHub's Xcode 27 Macs are scarce (ci-retry.yml says the same of upstream's CI): a job that waits 15 minutes for one
+# is cancelled with "The job was not acquired by Runner of type hosted even after multiple attempts" before any step
+# runs. On 22 and 23 Dec 2026 that was every build of mine.yml, five in a row, and half of upstream's own macOS jobs,
+# and a run that gives up after one wait left the fork's copies without their build for two days. When a run of
+# mine.yml ends with only such jobs missing, and its commit is still daily-driver's newest, this runs them again, up
+# to eleven more attempts: about three hours of waiting, and no minutes of a runner while it waits. A job that failed
+# or was cancelled while running is never retried, nor one cancelled by hand before it started: only GitHub's own
+# message counts (scripts/ci-unstarted-jobs.py decides the rest; Tests/test_ci_unstarted_jobs.py).
+on:
+  workflow_run:
+    workflows: [Mine]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry:
+    if: >-
+      github.repository != 'crabrowser/cra' && github.event.workflow_run.conclusion != 'success'
+      && github.event.workflow_run.run_attempt < 12
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: scripts/ci-unstarted-jobs.py
+          sparse-checkout-cone-mode: false
+      - name: Retry the jobs no runner took
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          head=$(gh api "repos/$GH_REPO/commits/daily-driver" --jq .sha)
+          if [ "$head" != "$SHA" ]; then
+            echo "not retried, daily-driver has moved on to $head (its own run covers it)"
+            exit 0
+          fi
+          gh api "repos/$GH_REPO/actions/runs/$RUN/attempts/$ATTEMPT/jobs?per_page=100" > jobs.json
+          python3 -I scripts/ci-unstarted-jobs.py jobs.json || exit 0
+          # Cancelled before a step ran is also what a run stopped by hand while it waited looks like.
+          for job in $(jq -r '.jobs[] | select(.conclusion == "cancelled") | .id' jobs.json); do
+            if ! gh api "repos/$GH_REPO/check-runs/$job/annotations" --jq '.[].message' | grep -q "not acquired by Runner"; then
+              echo "not retried, job $job was cancelled by someone, not left without a runner"
+              exit 0
+            fi
+          done
+          gh run rerun "$RUN" --failed
